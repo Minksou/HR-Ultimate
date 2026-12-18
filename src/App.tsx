@@ -320,7 +320,7 @@ function ToolPage({ tool }: { tool: Tool }) {
   const C = tool.Component;
   return (
     <div className="tool-page">
-      <div className="tool-meta">
+      {tool.cat !== 'agenda' && <div className="tool-meta">
         <Badge tool={tool} size="lg" />
         <div className="grow">
           <div className="small strong">{catById(tool.cat).title()} · {tr('Outil local et gratuit', 'Free local tool')}</div>
@@ -330,7 +330,7 @@ function ToolPage({ tool }: { tool: Tool }) {
         </button>
         <a className="btn" href={`#/c/${tool.cat}`}>{tr('Outils similaires', 'Related')}</a>
         <span className="pill pill-ok"><span className="dot" /> {tr('100 % gratuit · hors ligne', '100% free · offline')}</span>
-      </div>
+      </div>}
       <Suspense fallback={<p className="empty">{tr('Chargement…', 'Loading…')}</p>}><C /></Suspense>
     </div>
   );

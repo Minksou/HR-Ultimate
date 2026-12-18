@@ -132,7 +132,7 @@ d'essai, absences et congés, suivi et entretiens, discipline, départ, attestat
 
 - PDF en Word : pas de reconnaissance de caractères (OCR) pour les documents scannés, qui restent des images.
 - Les PDF déjà protégés par un mot de passe ne peuvent pas être modifiés.
-- La connexion à Gmail et Outlook sera activée dans une prochaine mise à jour (les boutons affichent « bientôt disponible » en attendant).
+- Agenda : la connexion Gmail est disponible pour les comptes ajoutés en test, en attendant la validation de Google. La connexion Outlook arrivera dans une prochaine mise à jour.
 - Les modèles et les calculs d'échéances suivent le Code du travail : vérifiez toujours votre convention collective.
 - Application disponible pour Windows uniquement pour le moment.
 
@@ -175,4 +175,4 @@ pas, sinon les applications installées ne pourront plus se mettre à jour.
 
 **Connexion à l'agenda** : l'application a besoin d'identifiants OAuth fournis au moment de la compilation, rangés
 dans les paramètres du dépôt : variables `GOOGLE_CLIENT_ID` et `MS_CLIENT_ID`, secret `GOOGLE_CLIENT_SECRET`. Sans
-eux, les boutons Gmail et Outlook affichent « bientôt disponible » et le reste de l'agenda fonctionne normalement.
+eux, le bouton concerné affiche « bientôt disponible » et le reste de l'agenda fonctionne normalement.
