@@ -8,18 +8,7 @@ import wasmUrl from '@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url'
 import modelUrl from '../assets/models/selfie_segmenter.tflite?url';
 import type { ImageSegmenter } from '@mediapipe/tasks-vision';
 
-// Version d'essai en ligne uniquement (VITE_REMOTE_ML=1) : le moteur est
-// téléchargé depuis les serveurs publics de MediaPipe. L'application de bureau
-// utilise toujours les fichiers livrés avec elle. Les photos ne sont jamais envoyées.
-const REMOTE = import.meta.env.VITE_REMOTE_ML === '1';
-const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm/';
-const files = REMOTE
-  ? {
-      loader: CDN + 'vision_wasm_internal.js',
-      wasm: CDN + 'vision_wasm_internal.wasm',
-      model: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
-    }
-  : { loader: loaderUrl, wasm: wasmUrl, model: modelUrl };
+const files = { loader: loaderUrl, wasm: wasmUrl, model: modelUrl };
 
 let segmenter: Promise<ImageSegmenter> | null = null;
 /** Masques déjà calculés, par fichier : l'aperçu reste fluide quand on change un réglage. */

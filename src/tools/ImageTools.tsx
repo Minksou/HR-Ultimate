@@ -26,21 +26,35 @@ export function PhotosTool() {
   const [previews, setPreviews] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [blurError, setBlurError] = useState(false);
 
   useEffect(() => {
     let stop = false;
     const urls: string[] = [];
     (async () => {
       const { processPhoto } = await import('../lib/photos');
+      let blurFailed = false;
       for (const f of files.slice(0, 12)) {
         try {
           const r = await processPhoto(f, { ...o, width: Math.min(o.width || 300, 300) });
           urls.push(URL.createObjectURL(r.blob));
         } catch {
+          // Si c'est le flou qui échoue, on montre quand même la photo, sans flou
+          if (o.blur) {
+            blurFailed = true;
+            try {
+              const r = await processPhoto(f, { ...o, blur: 0, width: Math.min(o.width || 300, 300) });
+              urls.push(URL.createObjectURL(r.blob));
+              continue;
+            } catch { /* image vraiment illisible */ }
+          }
           urls.push('');
         }
       }
-      if (!stop) setPreviews(urls);
+      if (!stop) {
+        setPreviews(urls);
+        setBlurError(blurFailed);
+      }
     })();
     return () => { stop = true; urls.forEach((u) => u && URL.revokeObjectURL(u)); };
   }, [files, o]);
@@ -115,6 +129,9 @@ export function PhotosTool() {
               <input type="range" min={0.1} max={1} step={0.05} value={o.blur} onChange={(e) => setO({ ...o, blur: parseFloat(e.target.value) })} />
               <span className="muted small">{tr('La personne est détectée automatiquement, sur votre appareil.', 'The person is detected automatically, on your device.')}</span>
             </label>
+          )}
+          {!!o.blur && blurError && (
+            <p className="error small">{tr('Le flou du fond n’a pas pu démarrer ici : le moteur de détection n’a pas pu être chargé. Les photos sont affichées sans flou.', 'Background blur could not start here: the detection engine could not be loaded. Photos are shown without blur.')}</p>
           )}
           <label className="field">{tr('Largeur (pixels)', 'Width (pixels)')}
             <input type="number" min={0} max={4000} value={o.width} onChange={(e) => setO({ ...o, width: Math.max(0, parseInt(e.target.value, 10) || 0) })} />
