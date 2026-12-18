@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Dropzone } from '../components/Dropzone';
-import { PenIcon } from '../components/Icons';
 import { baseName, downloadBlob, uid } from '../lib/files';
 import { tr } from '../lib/i18n';
 import { openPdf, renderPage, type PdfDoc } from '../lib/pdfjs';
@@ -293,12 +292,11 @@ export function SignTool() {
   if (!file || !doc) {
     return (
       <section className="tool">
-        <span className="tool-badge"><PenIcon size={18} /> {tr('Espace RH', 'HR space')}</span>
         <h1>{tr('Signer un PDF', 'Sign a PDF')}</h1>
         <p className="lead">{tr('Dessinez, écrivez ou importez votre signature, puis placez-la où vous voulez sur le document.', 'Draw, type or import your signature, then place it anywhere on the document.')}</p>
         <Dropzone onFiles={load} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 {tr('Le document et votre signature restent sur votre ordinateur.', 'The document and your signature stay on your computer.')}</p>
+        <p className="privacy"><span className="dot" /> {tr('Le document et votre signature restent sur votre ordinateur.', 'The document and your signature stay on your computer.')}</p>
       </section>
     );
   }

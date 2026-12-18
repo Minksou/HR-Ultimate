@@ -56,7 +56,7 @@ export function RotateTool() {
         <p className="lead">{tr('Tournez toutes les pages ou seulement celles qui sont à l’envers.', 'Rotate all pages or only the ones that are upside down.')}</p>
         <Dropzone onFiles={load} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 {tr("Tout se fait sur votre appareil : votre fichier n'est envoyé nulle part.", 'Everything happens on your device: your file is never sent anywhere.')}</p>
+        <p className="privacy"><span className="dot" /> {tr("Tout se fait sur votre appareil : votre fichier n'est envoyé nulle part.", 'Everything happens on your device: your file is never sent anywhere.')}</p>
       </section>
     );
   }

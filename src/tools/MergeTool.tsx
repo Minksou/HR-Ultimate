@@ -72,7 +72,8 @@ function SortablePage(props: {
   );
 }
 
-export function MergeTool() {
+export function MergeTool({ mode = 'merge' }: { mode?: 'merge' | 'organize' }) {
+  const org = mode === 'organize';
   const [files, setFiles] = useState<LoadedPdf[]>([]);
   const [pages, setPages] = useState<MergePage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -102,7 +103,7 @@ export function MergeTool() {
       }
     }
     if (!added.length) return;
-    if (files.length === 0 && added.length) setOutName(baseName(added[0].name) + tr('-fusion', '-merged'));
+    if (files.length === 0 && added.length) setOutName(baseName(added[0].name) + (org ? tr('-organise', '-organized') : tr('-fusion', '-merged')));
     setFiles((f) => [...f, ...added]);
     setPages((p) => [...p, ...added.flatMap(pagesOf)]);
   };
@@ -177,16 +178,21 @@ export function MergeTool() {
   if (!files.length) {
     return (
       <section className="tool">
-        <h1>{tr('Fusionner des PDF', 'Merge PDF files')}</h1>
+        <h1>{org ? tr('Organiser les pages', 'Organize pages') : tr('Fusionner des PDF', 'Merge PDF files')}</h1>
         <p className="lead">
-          {tr(
-            'Combinez plusieurs PDF en un seul et choisissez exactement où va chaque page, en la faisant glisser.',
-            'Combine several PDFs into one and drag each page exactly where you want it.',
-          )}
+          {org
+            ? tr(
+                'Voyez toutes les pages en miniatures : remettez-les dans l’ordre, supprimez, dupliquez ou tournez celles que vous voulez.',
+                'See every page as a thumbnail: reorder, delete, duplicate or rotate the ones you want.',
+              )
+            : tr(
+                'Combinez plusieurs PDF en un seul et choisissez exactement où va chaque page, en la faisant glisser.',
+                'Combine several PDFs into one and drag each page exactly where you want it.',
+              )}
         </p>
-        <Dropzone multiple onFiles={addFiles} />
+        <Dropzone multiple={!org} onFiles={addFiles} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 {tr('Vos fichiers ne quittent jamais votre ordinateur : tout est traité sur votre appareil.', 'Your files never leave your computer: everything is processed on your device.')}</p>
+        <p className="privacy"><span className="dot" /> {tr('Vos fichiers ne quittent jamais votre ordinateur : tout est traité sur votre appareil.', 'Your files never leave your computer: everything is processed on your device.')}</p>
       </section>
     );
   }
@@ -261,7 +267,7 @@ export function MergeTool() {
         </div>
 
         <aside className="side-col">
-          <h2>{tr('Fusionner', 'Merge')}</h2>
+          <h2>{org ? tr('Organiser', 'Organize') : tr('Fusionner', 'Merge')}</h2>
           <ul className="file-list">
             {files.map((f, i) => {
               const used = pages.filter((p) => p.fileId === f.id).length;
@@ -290,7 +296,7 @@ export function MergeTool() {
           <p className="muted small">{pages.length} page{pages.length > 1 ? 's' : ''} {tr('au total', 'in total')}</p>
           {error && <p className="error">{error}</p>}
           <button className="btn btn-primary btn-big btn-block" type="button" disabled={busy || pages.length === 0} onClick={merge}>
-            {busy ? tr('Fusion en cours…', 'Merging…') : tr('Fusionner et télécharger', 'Merge and download')}
+            {busy ? tr('Enregistrement…', 'Saving…') : org ? tr('Enregistrer le PDF', 'Save the PDF') : tr('Fusionner et télécharger', 'Merge and download')}
           </button>
         </aside>
       </div>

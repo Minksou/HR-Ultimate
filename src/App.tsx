@@ -1,68 +1,14 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
+import { ChevronIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
-import { LockIcon, MaskIcon, PayslipIcon, PeopleIcon, PenIcon, ShieldIcon, StackIcon } from './components/Icons';
-
-// Chaque outil est chargé à la demande pour que l'accueil s'affiche vite
-const MergeTool = lazy(() => import('./tools/MergeTool').then((m) => ({ default: m.MergeTool })));
-const SplitTool = lazy(() => import('./tools/SplitTool').then((m) => ({ default: m.SplitTool })));
-const WordTool = lazy(() => import('./tools/WordTool').then((m) => ({ default: m.WordTool })));
-const CompressTool = lazy(() => import('./tools/CompressTool').then((m) => ({ default: m.CompressTool })));
-const ImagesToPdfTool = lazy(() => import('./tools/ImagesToPdfTool').then((m) => ({ default: m.ImagesToPdfTool })));
-const PdfToImagesTool = lazy(() => import('./tools/PdfToImagesTool').then((m) => ({ default: m.PdfToImagesTool })));
-const RotateTool = lazy(() => import('./tools/RotateTool').then((m) => ({ default: m.RotateTool })));
-const NumbersTool = lazy(() => import('./tools/NumbersTool').then((m) => ({ default: m.NumbersTool })));
-const PayslipTool = lazy(() => import('./tools/PayslipTool').then((m) => ({ default: m.PayslipTool })));
-const SignTool = lazy(() => import('./tools/SignTool').then((m) => ({ default: m.SignTool })));
-const RedactTool = lazy(() => import('./tools/RedactTool').then((m) => ({ default: m.RedactTool })));
-const ExhibitsTool = lazy(() => import('./tools/ExhibitsTool').then((m) => ({ default: m.ExhibitsTool })));
-const ProtectTool = lazy(() => import('./tools/ProtectTool').then((m) => ({ default: m.ProtectTool })));
-const WatermarkTool = lazy(() => import('./tools/WatermarkTool').then((m) => ({ default: m.WatermarkTool })));
-
-interface ToolInfo {
-  path: string;
-  title: string;
-  description: string;
-  icon: string;
-  color: string;
-  /** Titre court pour la barre du haut. */
-  short?: string;
-}
-
-const getTools = (): ToolInfo[] => [
-  { path: 'fusionner', title: tr('Fusionner PDF', 'Merge PDF'), description: tr('Combinez plusieurs PDF et placez chaque page où vous voulez.', 'Combine several PDFs and place every page exactly where you want.'), icon: '⧉', color: '#e5322d' },
-  { path: 'diviser', title: tr('Diviser PDF', 'Split PDF'), description: tr('Séparez un PDF en plusieurs fichiers, par plages ou page par page.', 'Split a PDF into several files, by page ranges or page by page.'), icon: '✂', color: '#e5932d' },
-  { path: 'pdf-en-word', title: tr('PDF en Word', 'PDF to Word'), description: tr('Transformez un PDF en document modifiable (.docx), à ouvrir dans Word ou LibreOffice.', 'Turn a PDF into an editable document (.docx) that opens in Word or LibreOffice.'), icon: 'W', color: '#2d7be5' },
-  { path: 'compresser', title: tr('Compresser PDF', 'Compress PDF'), short: tr('Compresser', 'Compress'), description: tr('Réduisez le poids de votre PDF pour l’envoyer plus facilement.', 'Make your PDF smaller so it is easier to send.'), icon: '⇲', color: '#20a35a' },
-  { path: 'images-en-pdf', title: tr('Images en PDF', 'Images to PDF'), short: tr('Images → PDF', 'Images → PDF'), description: tr('Réunissez vos photos JPG ou PNG dans un seul PDF.', 'Combine your JPG or PNG photos into a single PDF.'), icon: '▣', color: '#e5b82d' },
-  { path: 'pdf-en-images', title: tr('PDF en images', 'PDF to images'), short: tr('PDF → Images', 'PDF → Images'), description: tr('Transformez chaque page en image JPG ou PNG.', 'Turn every page into a JPG or PNG image.'), icon: '◩', color: '#d6447f' },
-  { path: 'pivoter', title: tr('Pivoter PDF', 'Rotate PDF'), short: tr('Pivoter', 'Rotate'), description: tr('Tournez toutes les pages ou seulement celles à l’envers.', 'Rotate all pages or only the upside-down ones.'), icon: '⟳', color: '#8e44d6' },
-  { path: 'numeroter', title: tr('Numéroter les pages', 'Add page numbers'), short: tr('Numéroter', 'Numbers'), description: tr('Ajoutez des numéros de page où vous voulez.', 'Add page numbers wherever you want.'), icon: '#', color: '#13a3a3' },
-  { path: 'filigrane', title: tr('Filigrane', 'Watermark'), description: tr('Écrivez « CONFIDENTIEL » ou un autre texte sur un PDF ou une photo (JPG, PNG).', 'Write "CONFIDENTIAL" or another text on a PDF or a photo (JPG, PNG).'), icon: '≋', color: '#6b7a8f' },
-];
-
-const getSoon = (): string[] => [];
+import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
+import { CATEGORIES, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
 
 /** Nom affiché de l'application (le logiciel lui-même s'appelle Ultimate PDF). */
 export const brand = () => tr('RH Ultimate PDF', 'HR Ultimate PDF');
-
-interface HrTool {
-  path?: string;
-  title: string;
-  description: string;
-  Icon: (p: { size?: number }) => React.JSX.Element;
-  short?: string;
-}
-
-const getHrTools = (): HrTool[] => [
-  { path: 'bulletins-de-paie', title: tr('Bulletins de paie par salarié', 'Payslips per employee'), short: tr('Bulletins', 'Payslips'), description: tr('Découpez le PDF de paie en un fichier par salarié, nommé automatiquement, avec mot de passe si besoin.', 'Split the payroll PDF into one file per employee, named automatically, with a password if needed.'), Icon: PayslipIcon },
-  { path: 'caviarder', title: tr('Caviarder un document', 'Redact a document'), short: tr('Caviarder', 'Redact'), description: tr('Noircissez définitivement noms, salaires, n° de sécu… avant de transmettre un dossier (prud’hommes, demande RGPD, CV anonyme).', 'Permanently black out names, salaries, ID numbers… before sharing a file (tribunal, GDPR request, anonymous CV).'), Icon: MaskIcon },
-  { path: 'bordereau', title: tr('Bordereau de pièces', 'Exhibit list'), short: tr('Bordereau', 'Exhibits'), description: tr('Numérotez vos pièces (« Pièce n° 1, 2… ») et générez le bordereau pour un contentieux ou un contrôle.', 'Number your exhibits ("Exhibit 1, 2…") and generate the list for a dispute or an audit.'), Icon: StackIcon },
-  { path: 'signer', title: tr('Signer un PDF', 'Sign a PDF'), short: tr('Signer', 'Sign'), description: tr('Dessinez, écrivez ou importez votre signature et placez-la sur un contrat, un avenant, une attestation…', 'Draw, type or import your signature and place it on a contract, amendment, certificate…'), Icon: PenIcon },
-  { path: 'proteger', title: tr('Protéger par mot de passe', 'Password-protect'), short: tr('Protéger', 'Protect'), description: tr('Verrouillez un document confidentiel avec un mot de passe (chiffrement AES-256).', 'Lock a confidential document with a password (AES-256 encryption).'), Icon: LockIcon },
-];
 
 function useRoute() {
   const get = () => window.location.hash.replace(/^#\/?/, '');
@@ -78,93 +24,312 @@ function useRoute() {
   return route;
 }
 
-function Home() {
+const go = (path: string) => { window.location.hash = `#/${path}`; };
+
+function Badge({ tool, size = 'md' }: { tool: Tool; size?: 'sm' | 'md' | 'lg' }) {
+  return <span className={`abbr abbr-${size}`} style={{ background: catById(tool.cat).color }}>{tool.abbr}</span>;
+}
+
+function Num({ cat }: { cat: CatId }) {
+  const c = catById(cat);
+  return <span className="num" style={{ background: c.color }}>{c.num}</span>;
+}
+
+/* ---------- Recherche (Ctrl + K) ---------- */
+
+function Palette({ onClose }: { onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const [recent] = useRecent();
+  const results = q.trim() ? searchTools(q) : recent.map(toolByPath).filter((t): t is Tool => !!t).concat(TOOLS.filter((t) => t.isNew).slice(0, 6)).filter((t, i, a) => a.indexOf(t) === i).slice(0, 8);
+  useEffect(() => input.current?.focus(), []);
+  useEffect(() => setSel(0), [q]);
+  const open = (t: Tool) => { go(t.path); onClose(); };
   return (
-    <section className="home">
-      <div className="hero">
-        <span className="hero-tag"><PeopleIcon size={16} /> {tr('Pensé pour les ressources humaines', 'Built for human resources')}</span>
-        <h1>{tr('La boîte à outils PDF des RH', 'The PDF toolbox for HR')}</h1>
-        <p className="lead">
-          {tr(
-            'Contrats, CV, dossiers de contentieux, demandes RGPD : préparez vos documents RH en quelques clics. Les données de vos salariés ne quittent jamais votre ordinateur.',
-            'Contracts, CVs, dispute files, GDPR requests: prepare your HR documents in a few clicks. Your employees’ data never leaves your computer.',
-          )}
-        </p>
-        <ul className="trust">
-          <li><ShieldIcon /> {tr('100 % hors ligne', '100% offline')}</li>
-          <li><ShieldIcon /> {tr('Aucune donnée envoyée', 'No data sent anywhere')}</li>
-          <li><ShieldIcon /> {tr('Pensé pour le RGPD', 'Designed with GDPR in mind')}</li>
+    <div className="palette-back" onMouseDown={onClose}>
+      <div className="palette" role="dialog" aria-label={tr('Rechercher un outil', 'Search a tool')} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="palette-input">
+          <SearchIcon size={18} />
+          <input ref={input} value={q} placeholder={tr(`Rechercher parmi ${TOOLS.length} outils…`, `Search ${TOOLS.length} tools…`)}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onClose();
+              else if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
+              else if (e.key === 'Enter' && results[sel]) open(results[sel]);
+            }} />
+          <kbd>Échap</kbd>
+        </div>
+        <ul className="palette-list">
+          {!q.trim() && <li className="palette-head">{recent.length ? tr('Récents et nouveautés', 'Recent and new') : tr('Nouveautés', 'New tools')}</li>}
+          {results.map((t, i) => (
+            <li key={t.path}>
+              <button type="button" className={i === sel ? 'active' : ''} onMouseEnter={() => setSel(i)} onClick={() => open(t)}>
+                <Badge tool={t} size="sm" />
+                <span className="palette-title">{t.title()}</span>
+                <span className="palette-cat">{catById(t.cat).title()}</span>
+              </button>
+            </li>
+          ))}
+          {q.trim() && !results.length && <li className="palette-empty">{tr('Aucun outil ne correspond.', 'No tool matches.')}</li>}
         </ul>
       </div>
-
-      <h2 className="section-title">{tr('Espace RH', 'HR space')}</h2>
-      <div className="tool-cards hr-cards">
-        {getHrTools().map((t) =>
-          t.path ? (
-            <a key={t.title} className="tool-card hr" href={`#/${t.path}`}>
-              <span className="tool-icon hr-icon"><t.Icon /></span>
-              <h2>{t.title}</h2>
-              <p>{t.description}</p>
-            </a>
-          ) : (
-            <div key={t.title} className="tool-card hr soon">
-              <span className="tool-icon hr-icon"><t.Icon /></span>
-              <h2>{t.title}</h2>
-              <p>{t.description}</p>
-              <span className="soon-pill">{tr('Bientôt', 'Coming soon')}</span>
-            </div>
-          ),
-        )}
-      </div>
-
-      <h2 className="section-title">{tr('Outils PDF', 'PDF tools')}</h2>
-      <div className="tool-cards">
-        {getTools().map((t) => (
-          <a key={t.path} className="tool-card" href={`#/${t.path}`}>
-            <span className="tool-icon" style={{ background: t.color }}>{t.icon}</span>
-            <h2>{t.title}</h2>
-            <p>{t.description}</p>
-          </a>
-        ))}
-        {getSoon().map((s) => (
-          <div key={s} className="tool-card soon">
-            <span className="tool-icon">…</span>
-            <h2>{s}</h2>
-            <p>{tr('Bientôt disponible', 'Coming soon')}</p>
-          </div>
-        ))}
-      </div>
-    </section>
+    </div>
   );
 }
 
-function PdfMenu({ route }: { route: string }) {
-  const [open, setOpen] = useState(false);
-  const tools = getTools();
-  const current = tools.find((t) => t.path === route);
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, [open]);
+/* ---------- Barre latérale ---------- */
+
+function Sidebar({ route, open, onClose, onSearch }: { route: string; open: boolean; onClose: () => void; onSearch: () => void }) {
+  const current = toolByPath(route);
+  const catRoute = route.startsWith('c/') ? (route.slice(2) as CatId) : null;
+  const activeCat = current?.cat ?? catRoute;
+  const [expanded, setExpanded] = useState<CatId | null>(activeCat);
+  useEffect(() => { if (activeCat) setExpanded(activeCat); }, [activeCat]);
+  const [favs] = useFavorites();
   return (
-    <div className="menu">
-      <button type="button" className={`menu-btn${current ? ' active' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>
-        {current ? current.short ?? current.title : tr('Outils PDF', 'PDF tools')} <span className="lang-caret">▾</span>
-      </button>
-      {open && (
-        <ul className="menu-list" role="menu">
-          {tools.map((t) => (
-            <li key={t.path} role="none">
-              <a role="menuitem" href={`#/${t.path}`} className={route === t.path ? 'active' : ''} onClick={() => setOpen(false)}>
-                <span className="menu-icon" style={{ background: t.color }}>{t.icon}</span>
-                {t.title}
-              </a>
-            </li>
-          ))}
+    <>
+      <div className={`side-back${open ? ' open' : ''}`} onClick={onClose} />
+      <aside className={`sidebar${open ? ' open' : ''}`} onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onClose(); }}>
+        <a href="#/" className="logo">
+          <span className="logo-mark"><PeopleIcon size={18} /></span>
+          <span className="logo-text"><span className="logo-hr">{tr('RH', 'HR')}</span> ULTIMATE PDF</span>
+        </a>
+        <button type="button" className="side-search" onClick={onSearch}>
+          <SearchIcon /> <span>{tr('Rechercher', 'Search')}</span> <kbd>Ctrl</kbd><kbd>K</kbd>
+        </button>
+        <nav className="side-nav">
+          <a href="#/" className={route === '' ? 'active' : ''}><HomeIcon /> {tr('Accueil', 'Home')}</a>
+          <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
+          <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
+        </nav>
+        <div className="side-label">{tr(`Catégories (${TOOLS.length} outils)`, `Categories (${TOOLS.length} tools)`)}</div>
+        <ul className="side-cats">
+          {CATEGORIES.map((c) => {
+            const list = toolsIn(c.id);
+            const isOpen = expanded === c.id;
+            return (
+              <li key={c.id}>
+                <div className={`side-cat${activeCat === c.id ? ' active' : ''}`} style={activeCat === c.id ? { background: c.color } : undefined}>
+                  <a href={`#/c/${c.id}`}><Num cat={c.id} /> {c.title()} <span className="count">{list.length}</span></a>
+                  <button type="button" className={`caret${isOpen ? ' open' : ''}`} aria-label={tr('Afficher les outils', 'Show tools')} aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : c.id)}><ChevronIcon /></button>
+                </div>
+                {isOpen && (
+                  <ul className="side-tools">
+                    {list.map((t) => (
+                      <li key={t.path}><a href={`#/${t.path}`} className={route === t.path ? 'active' : ''}>{t.short?.() ?? t.title()}{t.isNew && <span className="new-dot" title={tr('Nouveau', 'New')} />}</a></li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
         </ul>
+        <div className="side-foot">
+          {tr('Gratuit · open source · hors ligne', 'Free · open source · offline')}
+        </div>
+      </aside>
+    </>
+  );
+}
+
+/* ---------- Cartes ---------- */
+
+function ToolCard({ tool, num }: { tool: Tool; num?: number }) {
+  const [favs, setFavs] = useFavorites();
+  const fav = favs.includes(tool.path);
+  return (
+    <a className="tcard" href={`#/${tool.path}`}>
+      <div className="tcard-top">
+        {num !== undefined ? <span className="mono muted">{String(num).padStart(2, '0')}</span> : <span className="tag" style={{ background: catById(tool.cat).color }}>{catById(tool.cat).title()} · {tr('Local', 'Local')}</span>}
+        <span className="tcard-open">
+          {tool.isNew && <span className="tag tag-new">{tr('Nouveau', 'New')}</span>}
+          <button type="button" className={`star${fav ? ' on' : ''}`} title={fav ? tr('Retirer des favoris', 'Remove from favorites') : tr('Ajouter aux favoris', 'Add to favorites')}
+            onClick={(e) => { e.preventDefault(); setFavs(fav ? favs.filter((f) => f !== tool.path) : [...favs, tool.path]); }}>
+            <StarIcon size={15} filled={fav} />
+          </button>
+        </span>
+      </div>
+      <h3>{tool.title()}</h3>
+      <p>{tool.description()}</p>
+      <span className="tcard-go">{tr('Gratuit · Ouvrir →', 'Free · Open →')}</span>
+    </a>
+  );
+}
+
+function ToolGrid({ tools }: { tools: Tool[] }) {
+  return <div className="tgrid">{tools.map((t) => <ToolCard key={t.path} tool={t} />)}</div>;
+}
+
+/* ---------- Accueil ---------- */
+
+/** Déposer n'importe quel fichier : on propose les outils qui l'acceptent. */
+function DropAnything() {
+  const [files, setFiles] = useState<File[] | null>(null);
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const kind = (f: File) =>
+    /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? 'pdf'
+      : /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name) ? 'image'
+        : /\.(xlsx|csv)$/i.test(f.name) ? 'sheet'
+          : /\.docx$/i.test(f.name) ? 'docx'
+            : /\.zip$/i.test(f.name) ? 'zip' : 'any';
+  const k = files?.length ? kind(files[0]) : null;
+  const matches = k ? TOOLS.filter((t) => t.accepts?.includes(k as never) || (k !== 'pdf' && k !== 'image' && t.accepts?.includes('any'))) : [];
+  const pick = (t: Tool) => { setPendingFiles(files ?? []); go(t.path); };
+  return (
+    <div className={`drop-any${over ? ' over' : ''}`}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); const l = Array.from(e.dataTransfer.files); if (l.length) setFiles(l); }}>
+      {!files ? (
+        <>
+          <span className="drop-icon"><UploadIcon /></span>
+          <h3>{tr('Déposez un fichier', 'Drop any file')}</h3>
+          <p className="muted">{tr('Il est reconnu sur votre appareil et on vous propose les outils adaptés.', 'It is recognised on your device and the matching tools are suggested.')}</p>
+          <div className="chips mono">{['PDF', 'JPG', 'PNG', 'Excel', 'CSV', 'Word', 'ZIP'].map((c) => <span key={c}>{c}</span>)}</div>
+          <button className="btn btn-primary" type="button" onClick={() => input.current?.click()}>{tr('Choisir un fichier', 'Choose a file')}</button>
+          <input ref={input} type="file" multiple hidden onChange={(e) => { const l = Array.from(e.target.files ?? []); if (l.length) setFiles(l); e.target.value = ''; }} />
+        </>
+      ) : (
+        <>
+          <h3>{files.length > 1 ? tr(`${files.length} fichiers`, `${files.length} files`) : files[0].name}</h3>
+          <p className="muted">{tr('Que voulez-vous en faire ?', 'What do you want to do with it?')}</p>
+          <div className="drop-matches">
+            {matches.slice(0, 12).map((t) => (
+              <button key={t.path} type="button" className="chip-tool" onClick={() => pick(t)}><Badge tool={t} size="sm" /> {t.short?.() ?? t.title()}</button>
+            ))}
+          </div>
+          <button className="btn btn-ghost" type="button" onClick={() => setFiles(null)}>{tr('Autre fichier', 'Another file')}</button>
+        </>
       )}
+      <p className="drop-foot"><span className="dot" /> {tr('0 octet envoyé · tout reste sur cet appareil', '0 bytes uploaded · everything stays on this device')}</p>
+    </div>
+  );
+}
+
+function Home() {
+  const [recent] = useRecent();
+  const [favs] = useFavorites();
+  const quick = ['anonymiser-cv', 'bulletins-de-paie', 'courriers-en-serie', 'fusionner', 'compresser', 'pdf-en-word', 'signer', 'caviarder', 'calculateurs-rh', 'photos-identite', 'chiffrer-fichier'].map(toolByPath).filter((t): t is Tool => !!t);
+  return (
+    <div className="page">
+      <section className="hero">
+        <div className="hero-text">
+          <div className="pills">
+            <span className="pill"><span className="dot" /> {tr(`${TOOLS.length} outils · gratuits pour toujours`, `${TOOLS.length} tools · free forever`)}</span>
+            <span className="pill pill-soft">{tr('Aucun envoi · aucun compte · aucun filigrane', 'No upload · no account · no watermark')}</span>
+          </div>
+          <h1>{tr('La boîte à outils', 'The')} <mark>{tr('PDF et RH', 'PDF and HR')}</mark> {tr('qui reste sur votre ordinateur.', 'toolbox that stays on your computer.')}</h1>
+          <p className="lead">{tr('Bulletins de paie, CV anonymes, courriers en série, contrats, dossiers du personnel : préparez vos documents RH en quelques clics. Les données de vos salariés ne quittent jamais votre appareil.', 'Payslips, anonymous CVs, mail merge, contracts, staff files: prepare your HR documents in a few clicks. Your employees’ data never leaves your device.')}</p>
+          <div className="row">
+            <a className="btn btn-primary btn-big" href="#/c/rh">{tr('Ouvrir l’Espace RH', 'Open the HR space')}</a>
+            <a className="btn btn-big" href="#/tous">{tr(`Voir les ${TOOLS.length} outils`, `See all ${TOOLS.length} tools`)}</a>
+          </div>
+        </div>
+        <DropAnything />
+      </section>
+
+      <div className="section-head"><h2>{tr('Accès rapide', 'Quick actions')}</h2><span className="muted small">{tr('100 % gratuit · ouverture immédiate', '100% free · instant launch')}</span></div>
+      <div className="quick-chips">
+        {quick.map((t) => <a key={t.path} href={`#/${t.path}`} className="qchip"><i style={{ background: catById(t.cat).color }} />{t.short?.() ?? t.title()}</a>)}
+      </div>
+
+      <div className="two-col">
+        <div className="panel">
+          <div className="panel-head"><h3>{tr('Utilisés récemment', 'Recently used')}</h3><a href="#/recents">{tr('Tout →', 'All →')}</a></div>
+          {recent.length ? (
+            <div className="mini-list">{recent.slice(0, 4).map(toolByPath).filter((t): t is Tool => !!t).map((t) => <a key={t.path} href={`#/${t.path}`}><Badge tool={t} size="sm" /> {t.title()}</a>)}</div>
+          ) : <p className="muted small">{tr('Les outils que vous ouvrez apparaissent ici. Tout reste dans votre appareil.', 'Tools you open appear here. Everything stays on your device.')}</p>}
+        </div>
+        <div className="panel">
+          <div className="panel-head"><h3>{tr('Vos favoris', 'Your favorites')}</h3><a href="#/favoris">{tr('Gérer →', 'Manage →')}</a></div>
+          {favs.length ? (
+            <div className="mini-list">{favs.slice(0, 4).map(toolByPath).filter((t): t is Tool => !!t).map((t) => <a key={t.path} href={`#/${t.path}`}><Badge tool={t} size="sm" /> {t.title()}</a>)}</div>
+          ) : <p className="muted small">{tr('Cliquez sur l’étoile d’un outil pour l’épingler ici et dans la barre latérale.', 'Click a tool’s star to pin it here and in the sidebar.')}</p>}
+        </div>
+      </div>
+
+      <div className="section-head"><h2>{tr(`${CATEGORIES.length} catégories`, `${CATEGORIES.length} categories`)}</h2><span className="muted small">{tr('Sans inscription · sans limite', 'No sign-up · no limits')}</span></div>
+      <div className="cat-grid">
+        {CATEGORIES.map((c) => (
+          <a key={c.id} className="ccard" href={`#/c/${c.id}`}>
+            <div className="tcard-top"><Num cat={c.id} /><span className="muted small">{toolsIn(c.id).length} {tr('outils', 'tools')}</span></div>
+            <h3>{c.title()}</h3>
+            <p>{c.description()}</p>
+          </a>
+        ))}
+      </div>
+
+      <div className="section-head"><h2>{tr('Nouveautés', 'New tools')}</h2><span className="muted small">{tr(`${TOOLS.filter((t) => t.isNew).length} outils ajoutés`, `${TOOLS.filter((t) => t.isNew).length} tools added`)}</span></div>
+      <div className="tgrid">{TOOLS.filter((t) => t.isNew).slice(0, 9).map((t, i) => <ToolCard key={t.path} tool={t} num={i + 1} />)}</div>
+    </div>
+  );
+}
+
+function CategoryPage({ id }: { id: CatId | 'tous' }) {
+  const [q, setQ] = useState('');
+  const [az, setAz] = useState(false);
+  const c = id === 'tous' ? null : catById(id);
+  let list = c ? toolsIn(c.id) : TOOLS;
+  if (q.trim()) list = searchTools(q).filter((t) => list.includes(t));
+  if (az) list = [...list].sort((a, b) => a.title().localeCompare(b.title()));
+  return (
+    <div className="page">
+      <section className="cat-hero" style={{ background: c ? `color-mix(in srgb, ${c.color} 22%, var(--surface))` : undefined }}>
+        <div className="pills">
+          <span className="pill pill-num mono" style={c ? { background: c.color } : undefined}>{c ? `${c.num} / ${String(CATEGORIES.length).padStart(2, '0')} · ${toolsIn(c.id).length} ${tr('outils', 'tools')}` : `${TOOLS.length} ${tr('outils', 'tools')}`}</span>
+          <span className="pill"><span className="dot" /> {tr('100 % gratuit · aucun envoi', '100% free · no upload')}</span>
+        </div>
+        <h1>{c ? c.title() : tr('Tous les outils', 'All tools')}</h1>
+        <p className="lead">{c ? c.description() : tr('Tous les outils de l’application, rangés par catégorie. Ils fonctionnent tous sans connexion.', 'Every tool in the app, sorted by category. They all work offline.')}</p>
+      </section>
+      <div className="section-head">
+        <input className="filter" value={q} placeholder={tr('Filtrer les outils…', 'Filter tools…')} onChange={(e) => setQ(e.target.value)} />
+        <div className="seg">
+          <button type="button" className={!az ? 'active' : ''} onClick={() => setAz(false)}>{tr('Recommandé', 'Recommended')}</button>
+          <button type="button" className={az ? 'active' : ''} onClick={() => setAz(true)}>A–Z</button>
+        </div>
+      </div>
+      {list.length ? <ToolGrid tools={list} /> : <p className="empty">{tr('Aucun outil ne correspond.', 'No tool matches.')}</p>}
+    </div>
+  );
+}
+
+function ListPage({ kind }: { kind: 'recents' | 'favoris' }) {
+  const [recent] = useRecent();
+  const [favs] = useFavorites();
+  const list = (kind === 'recents' ? recent : favs).map(toolByPath).filter((t): t is Tool => !!t);
+  return (
+    <div className="page">
+      <section className="cat-hero">
+        <h1>{kind === 'recents' ? tr('Récents', 'Recent') : tr('Favoris', 'Favorites')}</h1>
+        <p className="lead">{kind === 'recents' ? tr('Les derniers outils ouverts sur cet appareil.', 'The last tools opened on this device.') : tr('Vos outils épinglés avec l’étoile.', 'The tools you pinned with the star.')}</p>
+      </section>
+      {list.length ? <ToolGrid tools={list} /> : <p className="empty">{kind === 'recents' ? tr('Aucun outil ouvert pour l’instant.', 'No tool opened yet.') : tr('Aucun favori : cliquez sur l’étoile d’un outil.', 'No favorite yet: click a tool’s star.')}</p>}
+    </div>
+  );
+}
+
+function ToolPage({ tool }: { tool: Tool }) {
+  const [favs, setFavs] = useFavorites();
+  const fav = favs.includes(tool.path);
+  useEffect(() => pushRecent(tool.path), [tool.path]);
+  const C = tool.Component;
+  return (
+    <div className="tool-page">
+      <div className="tool-meta">
+        <Badge tool={tool} size="lg" />
+        <div className="grow">
+          <div className="small strong">{catById(tool.cat).title()} · {tr('Outil local et gratuit', 'Free local tool')}</div>
+        </div>
+        <button type="button" className={`btn btn-icon${fav ? ' on' : ''}`} title={fav ? tr('Retirer des favoris', 'Remove from favorites') : tr('Ajouter aux favoris', 'Add to favorites')} onClick={() => setFavs(fav ? favs.filter((f) => f !== tool.path) : [...favs, tool.path])}>
+          <StarIcon size={17} filled={fav} />
+        </button>
+        <a className="btn" href={`#/c/${tool.cat}`}>{tr('Outils similaires', 'Related')}</a>
+        <span className="pill pill-ok"><span className="dot" /> {tr('100 % gratuit · hors ligne', '100% free · offline')}</span>
+      </div>
+      <Suspense fallback={<p className="empty">{tr('Chargement…', 'Loading…')}</p>}><C /></Suspense>
     </div>
   );
 }
@@ -172,91 +337,74 @@ function PdfMenu({ route }: { route: string }) {
 export function App() {
   const route = useRoute();
   const [lang, setLangState] = useState<Lang>(getLang());
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [palette, setPalette] = useState(false);
+  const [menu, setMenu] = useState(false);
   const changeLang = (l: Lang) => {
     storeLang(l);
     setLangState(l);
   };
+  useEffect(() => { document.title = brand(); }, [lang]);
   useEffect(() => {
-    document.title = brand();
-  }, [lang]);
+    document.documentElement.dataset.theme = theme;
+    saveTheme(theme);
+  }, [theme]);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((p) => !p);
+      }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+
+  const tool = toolByPath(route);
+  const crumbs = useMemo(() => {
+    const c: { label: string; href?: string }[] = [{ label: tr('Accueil', 'Home'), href: '#/' }];
+    if (tool) c.push({ label: catById(tool.cat).title(), href: `#/c/${tool.cat}` }, { label: tool.short?.() ?? tool.title() });
+    else if (route.startsWith('c/') && CATEGORIES.some((x) => x.id === route.slice(2))) c.push({ label: catById(route.slice(2) as CatId).title() });
+    else if (route === 'tous') c.push({ label: tr('Tous les outils', 'All tools') });
+    else if (route === 'recents') c.push({ label: tr('Récents', 'Recent') });
+    else if (route === 'favoris') c.push({ label: tr('Favoris', 'Favorites') });
+    return c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, lang]);
+
   let page;
-  switch (route) {
-    case 'fusionner':
-      page = <MergeTool />;
-      break;
-    case 'diviser':
-      page = <SplitTool />;
-      break;
-    case 'pdf-en-word':
-      page = <WordTool />;
-      break;
-    case 'compresser':
-      page = <CompressTool />;
-      break;
-    case 'images-en-pdf':
-      page = <ImagesToPdfTool />;
-      break;
-    case 'pdf-en-images':
-      page = <PdfToImagesTool />;
-      break;
-    case 'pivoter':
-      page = <RotateTool />;
-      break;
-    case 'numeroter':
-      page = <NumbersTool />;
-      break;
-    case 'filigrane':
-      page = <WatermarkTool />;
-      break;
-    case 'bulletins-de-paie':
-      page = <PayslipTool />;
-      break;
-    case 'signer':
-      page = <SignTool />;
-      break;
-    case 'caviarder':
-      page = <RedactTool />;
-      break;
-    case 'bordereau':
-      page = <ExhibitsTool />;
-      break;
-    case 'proteger':
-      page = <ProtectTool />;
-      break;
-    default:
-      page = <Home />;
-  }
+  if (tool) page = <ToolPage key={tool.path} tool={tool} />;
+  else if (route.startsWith('c/') && CATEGORIES.some((x) => x.id === route.slice(2))) page = <CategoryPage key={route} id={route.slice(2) as CatId} />;
+  else if (route === 'tous') page = <CategoryPage key="tous" id="tous" />;
+  else if (route === 'recents' || route === 'favoris') page = <ListPage kind={route} />;
+  else page = <Home />;
+
   return (
-    <>
-      <header className="topbar">
-        <a href="#/" className="logo">
-          <span className="logo-mark"><PeopleIcon size={20} /></span>
-          <span className="logo-text">
-            <span className="logo-hr">{tr('RH', 'HR')}</span> Ultimate PDF
-          </span>
-        </a>
-        <nav>
-          <a href="#/" className={route === '' ? 'active' : ''}>{tr('Accueil', 'Home')}</a>
-          {getHrTools().filter((t) => t.path).map((t) => (
-            <a key={t.path} href={`#/${t.path}`} className={`nav-hr${route === t.path ? ' active' : ''}`}>
-              <t.Icon size={16} /> {t.short ?? t.title}
-            </a>
-          ))}
-          <PdfMenu route={route} />
-        </nav>
-        <LangSwitcher lang={lang} onChange={changeLang} />
-      </header>
-      <UpdateBanner />
-      <main key={route}>
-        <Suspense fallback={<p className="empty">{tr('Chargement…', 'Loading…')}</p>}>{page}</Suspense>
-      </main>
+    <div className="shell">
+      <Sidebar route={route} open={menu} onClose={() => setMenu(false)} onSearch={() => setPalette(true)} />
+      <div className="main">
+        <header className="topbar">
+          <button type="button" className="btn btn-icon menu-toggle" aria-label="Menu" onClick={() => setMenu(true)}><MenuIcon /></button>
+          <nav className="crumbs" aria-label={tr('Fil d’Ariane', 'Breadcrumb')}>
+            {crumbs.map((c, i) => (
+              <span key={i}>{i > 0 && <span className="sep">/</span>}{c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span className={i === crumbs.length - 1 ? 'here' : ''}>{c.label}</span>}</span>
+            ))}
+          </nav>
+          <button type="button" className="top-search" onClick={() => setPalette(true)}><SearchIcon /> <span>{tr('Rechercher', 'Search')}</span> <kbd>Ctrl K</kbd></button>
+          <span className="pill pill-ok top-pill"><span className="dot" /> {tr('Gratuit · Local', 'Free · Local')}</span>
+          <button type="button" className="btn btn-icon" title={theme === 'dark' ? tr('Thème clair', 'Light theme') : tr('Thème sombre', 'Dark theme')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunIcon /> : <MoonIcon />}</button>
+          <LangSwitcher lang={lang} onChange={changeLang} />
+        </header>
+        <UpdateBanner />
+        <main key={route + lang}>{page}</main>
+        <footer className="footer">
+          <p><strong>{brand()}</strong> {tr(`· ${TOOLS.length} outils gratuits qui tournent sur votre appareil : rien n’est envoyé sur internet.`, `· ${TOOLS.length} free tools that run on your device: nothing is sent over the internet.`)}</p>
+          <p className="footer-links">{CATEGORIES.map((c) => <a key={c.id} href={`#/c/${c.id}`}>{c.title()} ({toolsIn(c.id).length})</a>)}</p>
+          <p className="muted small"><span className="dot" /> {tr('100 % gratuit · fonctionne hors ligne · open source', '100% free · works offline · open source')}</p>
+        </footer>
+      </div>
       <SavedToast />
-      <footer className="footer">
-        {tr(
-          `${brand()} · gratuit et open source · les données de vos salariés restent sur votre appareil`,
-          `${brand()} · free and open source · your employees’ data stays on your device`,
-        )}
-      </footer>
-    </>
+      {palette && <Palette onClose={() => setPalette(false)} />}
+    </div>
   );
 }

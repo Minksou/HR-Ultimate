@@ -186,7 +186,7 @@ export function SplitTool() {
         </p>
         <Dropzone onFiles={load} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 {tr('Vos fichiers ne quittent jamais votre ordinateur : tout est traité sur votre appareil.', 'Your files never leave your computer: everything is processed on your device.')}</p>
+        <p className="privacy"><span className="dot" /> {tr('Vos fichiers ne quittent jamais votre ordinateur : tout est traité sur votre appareil.', 'Your files never leave your computer: everything is processed on your device.')}</p>
       </section>
     );
   }

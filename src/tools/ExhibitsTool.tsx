@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Dropzone } from '../components/Dropzone';
-import { StackIcon } from '../components/Icons';
 import { baseName, downloadBlob, downloadZip, isImage, uid } from '../lib/files';
 import { tr } from '../lib/i18n';
 import { safeName } from '../lib/stamp';
@@ -118,7 +117,6 @@ export function ExhibitsTool() {
   if (!items.length) {
     return (
       <section className="tool">
-        <span className="tool-badge"><StackIcon size={18} /> {tr('Espace RH', 'HR space')}</span>
         <h1>{tr('Bordereau de pièces', 'List of exhibits')}</h1>
         <p className="lead">
           {tr(
@@ -129,7 +127,7 @@ export function ExhibitsTool() {
         <Dropzone kind="both" multiple onFiles={add} />
         {busy && <p className="muted">{busy}</p>}
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 {tr('Tout se fait sur votre ordinateur : vos pièces ne sont envoyées nulle part.', 'Everything happens on your computer: your documents are never sent anywhere.')}</p>
+        <p className="privacy"><span className="dot" /> {tr('Tout se fait sur votre ordinateur : vos pièces ne sont envoyées nulle part.', 'Everything happens on your computer: your documents are never sent anywhere.')}</p>
       </section>
     );
   }

@@ -1,0 +1,117 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { tr } from './lib/i18n';
+
+/**
+ * Liste de tous les outils, rangés par catégories numérotées. L'accueil, la
+ * barre latérale, la recherche et les pages de catégorie s'en servent.
+ */
+
+export type CatId = 'rh' | 'organiser' | 'convertir' | 'modifier' | 'images' | 'securite';
+
+export interface Category {
+  id: CatId;
+  num: string;
+  title: () => string;
+  description: () => string;
+  /** Couleur pastel de la catégorie (variable CSS). */
+  color: string;
+}
+
+export interface Tool {
+  path: string;
+  cat: CatId;
+  /** Deux lettres affichées dans le badge de l'outil. */
+  abbr: string;
+  title: () => string;
+  short?: () => string;
+  description: () => string;
+  /** Mots en plus pour la recherche. */
+  keywords?: string;
+  isNew?: boolean;
+  /** Types de fichiers acceptés, pour proposer l'outil quand on dépose un fichier. */
+  accepts?: ('pdf' | 'image' | 'sheet' | 'docx' | 'any' | 'zip')[];
+  Component: LazyExoticComponent<ComponentType>;
+}
+
+const load = <M,>(p: () => Promise<M>, name: keyof M, props?: Record<string, unknown>) =>
+  lazy(() => p().then((m) => {
+    const C = m[name] as unknown as ComponentType<Record<string, unknown>>;
+    return { default: props ? () => <C {...props} /> : (C as ComponentType) };
+  }));
+
+export const CATEGORIES: Category[] = [
+  { id: 'rh', num: '01', color: 'var(--coral)', title: () => tr('Espace RH', 'HR space'), description: () => tr('Bulletins par salarié, CV anonymes, courriers en série, dossiers, caviardage, signature et calculs RH.', 'Payslips per employee, anonymous CVs, mail merge, employee files, redaction, signature and HR calculations.') },
+  { id: 'organiser', num: '02', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
+  { id: 'convertir', num: '03', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('PDF en Word, en images ou en texte, et photos en PDF.', 'PDF to Word, images or text, and photos to PDF.') },
+  { id: 'modifier', num: '04', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Compresser, numéroter, filigrane, en-tête et pied de page, aplatir un formulaire.', 'Compress, number, watermark, header and footer, flatten a form.') },
+  { id: 'images', num: '05', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
+  { id: 'securite', num: '06', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Chiffrer n’importe quel fichier, retirer les métadonnées, ZIP et QR code.', 'Encrypt any file, remove metadata, ZIP and QR code.') },
+];
+
+export const TOOLS: Tool[] = [
+  // 01 Espace RH
+  { path: 'bulletins-de-paie', cat: 'rh', abbr: 'BP', accepts: ['pdf'], title: () => tr('Bulletins de paie par salarié', 'Payslips per employee'), short: () => tr('Bulletins', 'Payslips'), description: () => tr('Découpez le PDF de paie en un fichier par salarié, nommé automatiquement, avec mot de passe si besoin.', 'Split the payroll PDF into one file per employee, named automatically, with a password if needed.'), keywords: 'paie fiche salaire', Component: load(() => import('./tools/PayslipTool'), 'PayslipTool') },
+  { path: 'anonymiser-cv', cat: 'rh', abbr: 'AN', isNew: true, accepts: ['pdf'], title: () => tr('Anonymiser des CV', 'Anonymise CVs'), short: () => tr('CV anonymes', 'Anonymous CVs'), description: () => tr('Masquez nom, photo, âge, adresse et coordonnées de plusieurs CV d’un coup.', 'Hide name, photo, age, address and contact details of several CVs at once.'), keywords: 'recrutement candidat discrimination rgpd', Component: load(() => import('./tools/AnonymizeTool'), 'AnonymizeTool') },
+  { path: 'courriers-en-serie', cat: 'rh', abbr: 'CS', isNew: true, accepts: ['sheet', 'docx'], title: () => tr('Courriers en série', 'Mail merge'), description: () => tr('Un modèle + un tableau Excel = un document par salarié : attestations, convocations, avenants.', 'One template + one Excel table = one document per employee: certificates, invitations, amendments.'), keywords: 'publipostage excel modele attestation convocation lettre', Component: load(() => import('./tools/MailMergeTool'), 'MailMergeTool') },
+  { path: 'comparer', cat: 'rh', abbr: 'CO', isNew: true, accepts: ['pdf'], title: () => tr('Comparer deux versions', 'Compare two versions'), short: () => tr('Comparer', 'Compare'), description: () => tr('Voyez ce qui a changé entre deux versions d’un contrat ou du règlement intérieur.', 'See what changed between two versions of a contract or the company rules.'), keywords: 'difference contrat avenant reglement', Component: load(() => import('./tools/CompareTool'), 'CompareTool') },
+  { path: 'dossier-salarie', cat: 'rh', abbr: 'DS', isNew: true, accepts: ['pdf', 'image'], title: () => tr('Dossier du salarié', 'Employee file'), short: () => tr('Dossier salarié', 'Employee file'), description: () => tr('Réunissez les pièces d’un salarié en un PDF avec sommaire cliquable et signets.', 'Gather an employee’s documents into one PDF with a clickable contents page and bookmarks.'), keywords: 'dossier personnel embauche pieces sommaire', Component: load(() => import('./tools/DossierTool'), 'DossierTool') },
+  { path: 'remplir-formulaire', cat: 'rh', abbr: 'RF', isNew: true, accepts: ['pdf'], title: () => tr('Remplir un formulaire PDF', 'Fill in a PDF form'), short: () => tr('Remplir', 'Fill in'), description: () => tr('Tapez dans les cases d’un Cerfa ou d’un formulaire, ou écrivez où vous voulez sur un PDF.', 'Type into the boxes of a form, or write anywhere on a PDF.'), keywords: 'cerfa formulaire ecrire texte annoter', Component: load(() => import('./tools/FillFormTool'), 'FillFormTool') },
+  { path: 'calculateurs-rh', cat: 'rh', abbr: 'CR', isNew: true, title: () => tr('Calculateurs RH', 'HR calculators'), short: () => tr('Calculateurs', 'Calculators'), description: () => tr('Ancienneté, préavis, indemnité légale de licenciement, congés payés, jours ouvrés.', 'Seniority, notice, legal severance pay, paid leave, working days.'), keywords: 'calcul anciennete preavis indemnite licenciement conges jours feries', Component: load(() => import('./tools/HrCalcTool'), 'HrCalcTool') },
+  { path: 'caviarder', cat: 'rh', abbr: 'CV', accepts: ['pdf'], title: () => tr('Caviarder un document', 'Redact a document'), short: () => tr('Caviarder', 'Redact'), description: () => tr('Noircissez définitivement noms, salaires, n° de sécu… avant de transmettre un dossier.', 'Permanently black out names, salaries, ID numbers… before sharing a file.'), keywords: 'noircir masquer rgpd prudhommes', Component: load(() => import('./tools/RedactTool'), 'RedactTool') },
+  { path: 'bordereau', cat: 'rh', abbr: 'BO', accepts: ['pdf', 'image'], title: () => tr('Bordereau de pièces', 'Exhibit list'), short: () => tr('Bordereau', 'Exhibits'), description: () => tr('Numérotez vos pièces et générez le bordereau pour un contentieux ou un contrôle.', 'Number your exhibits and generate the list for a dispute or an audit.'), keywords: 'pieces contentieux prudhommes tampon', Component: load(() => import('./tools/ExhibitsTool'), 'ExhibitsTool') },
+  { path: 'signer', cat: 'rh', abbr: 'SI', accepts: ['pdf'], title: () => tr('Signer un PDF', 'Sign a PDF'), short: () => tr('Signer', 'Sign'), description: () => tr('Dessinez, écrivez ou importez votre signature et placez-la sur un contrat ou une attestation.', 'Draw, type or import your signature and place it on a contract or certificate.'), keywords: 'signature contrat', Component: load(() => import('./tools/SignTool'), 'SignTool') },
+  { path: 'proteger', cat: 'rh', abbr: 'MP', accepts: ['pdf'], title: () => tr('Protéger par mot de passe', 'Password-protect'), short: () => tr('Protéger', 'Protect'), description: () => tr('Verrouillez un document confidentiel avec un mot de passe (AES-256).', 'Lock a confidential document with a password (AES-256).'), keywords: 'mot de passe chiffrer verrouiller', Component: load(() => import('./tools/ProtectTool'), 'ProtectTool') },
+
+  // 02 Organiser
+  { path: 'fusionner', cat: 'organiser', abbr: 'FU', accepts: ['pdf'], title: () => tr('Fusionner PDF', 'Merge PDF'), description: () => tr('Combinez plusieurs PDF et placez chaque page où vous voulez.', 'Combine several PDFs and place every page where you want.'), keywords: 'assembler combiner joindre', Component: load(() => import('./tools/MergeTool'), 'MergeTool') },
+  { path: 'diviser', cat: 'organiser', abbr: 'DI', accepts: ['pdf'], title: () => tr('Diviser PDF', 'Split PDF'), description: () => tr('Séparez un PDF en plusieurs fichiers, par plages ou page par page.', 'Split a PDF into several files, by ranges or page by page.'), keywords: 'separer couper', Component: load(() => import('./tools/SplitTool'), 'SplitTool') },
+  { path: 'organiser', cat: 'organiser', abbr: 'OR', isNew: true, accepts: ['pdf'], title: () => tr('Organiser les pages', 'Organize pages'), short: () => tr('Organiser', 'Organize'), description: () => tr('Réordonnez, supprimez, dupliquez ou tournez les pages, en miniatures.', 'Reorder, delete, duplicate or rotate pages, as thumbnails.'), keywords: 'reordonner supprimer pages dupliquer ordre', Component: load(() => import('./tools/MergeTool'), 'MergeTool', { mode: 'organize' }) },
+  { path: 'extraire', cat: 'organiser', abbr: 'EX', isNew: true, accepts: ['pdf'], title: () => tr('Extraire des pages', 'Extract pages'), short: () => tr('Extraire', 'Extract'), description: () => tr('Gardez seulement certaines pages dans un nouveau PDF.', 'Keep only some pages in a new PDF.'), keywords: 'garder pages selection', Component: load(() => import('./tools/PageTools'), 'ExtractTool') },
+  { path: 'pages-blanches', cat: 'organiser', abbr: 'PB', isNew: true, accepts: ['pdf'], title: () => tr('Supprimer les pages blanches', 'Remove blank pages'), short: () => tr('Pages blanches', 'Blank pages'), description: () => tr('Repérez et retirez les pages vides d’un scan recto verso.', 'Find and remove the empty pages of a double-sided scan.'), keywords: 'vide scan recto verso', Component: load(() => import('./tools/BlankPagesTool'), 'BlankPagesTool') },
+  { path: 'pivoter', cat: 'organiser', abbr: 'PI', accepts: ['pdf'], title: () => tr('Pivoter PDF', 'Rotate PDF'), short: () => tr('Pivoter', 'Rotate'), description: () => tr('Tournez toutes les pages ou seulement celles à l’envers.', 'Rotate all pages or only the upside-down ones.'), keywords: 'tourner rotation', Component: load(() => import('./tools/RotateTool'), 'RotateTool') },
+
+  // 03 Convertir
+  { path: 'pdf-en-word', cat: 'convertir', abbr: 'WD', accepts: ['pdf'], title: () => tr('PDF en Word', 'PDF to Word'), description: () => tr('Transformez un PDF en document Word modifiable, avec la même mise en page.', 'Turn a PDF into an editable Word document with the same layout.'), keywords: 'docx convertir modifier', Component: load(() => import('./tools/WordTool'), 'WordTool') },
+  { path: 'images-en-pdf', cat: 'convertir', abbr: 'IP', accepts: ['image'], title: () => tr('Images en PDF', 'Images to PDF'), short: () => tr('Images → PDF', 'Images → PDF'), description: () => tr('Réunissez vos photos JPG ou PNG dans un seul PDF.', 'Combine your JPG or PNG photos into a single PDF.'), keywords: 'photo jpg png scan', Component: load(() => import('./tools/ImagesToPdfTool'), 'ImagesToPdfTool') },
+  { path: 'pdf-en-images', cat: 'convertir', abbr: 'PJ', accepts: ['pdf'], title: () => tr('PDF en images', 'PDF to images'), short: () => tr('PDF → Images', 'PDF → Images'), description: () => tr('Transformez chaque page en image JPG ou PNG.', 'Turn every page into a JPG or PNG image.'), keywords: 'jpg png photo', Component: load(() => import('./tools/PdfToImagesTool'), 'PdfToImagesTool') },
+  { path: 'pdf-en-texte', cat: 'convertir', abbr: 'TX', isNew: true, accepts: ['pdf'], title: () => tr('PDF en texte', 'PDF to text'), short: () => tr('PDF → Texte', 'PDF → Text'), description: () => tr('Récupérez tout le texte d’un PDF pour le copier-coller.', 'Get all the text of a PDF to copy and paste it.'), keywords: 'txt copier extraire texte', Component: load(() => import('./tools/PageTools'), 'PdfTextTool') },
+
+  // 04 Modifier
+  { path: 'compresser', cat: 'modifier', abbr: 'CP', accepts: ['pdf'], title: () => tr('Compresser PDF', 'Compress PDF'), short: () => tr('Compresser', 'Compress'), description: () => tr('Réduisez le poids de votre PDF pour l’envoyer plus facilement.', 'Make your PDF smaller so it is easier to send.'), keywords: 'reduire alleger poids taille', Component: load(() => import('./tools/CompressTool'), 'CompressTool') },
+  { path: 'numeroter', cat: 'modifier', abbr: 'NU', accepts: ['pdf'], title: () => tr('Numéroter les pages', 'Add page numbers'), short: () => tr('Numéroter', 'Numbers'), description: () => tr('Ajoutez des numéros de page où vous voulez.', 'Add page numbers wherever you want.'), keywords: 'numero pagination', Component: load(() => import('./tools/NumbersTool'), 'NumbersTool') },
+  { path: 'filigrane', cat: 'modifier', abbr: 'FI', accepts: ['pdf', 'image'], title: () => tr('Filigrane', 'Watermark'), description: () => tr('Écrivez « CONFIDENTIEL » ou un autre texte sur un PDF ou une photo.', 'Write "CONFIDENTIAL" or another text on a PDF or a photo.'), keywords: 'confidentiel copie tampon', Component: load(() => import('./tools/WatermarkTool'), 'WatermarkTool') },
+  { path: 'en-tete-pied-de-page', cat: 'modifier', abbr: 'EP', isNew: true, accepts: ['pdf'], title: () => tr('En-tête et pied de page', 'Header and footer'), short: () => tr('En-tête', 'Header'), description: () => tr('Ajoutez « Confidentiel », la date ou le numéro de page en haut ou en bas de chaque page.', 'Add "Confidential", the date or the page number at the top or bottom of every page.'), keywords: 'entete pied confidentiel date', Component: load(() => import('./tools/PageTools'), 'HeaderFooterTool') },
+  { path: 'aplatir', cat: 'modifier', abbr: 'AP', isNew: true, accepts: ['pdf'], title: () => tr('Aplatir un formulaire', 'Flatten a form'), short: () => tr('Aplatir', 'Flatten'), description: () => tr('Figez les champs remplis pour qu’on ne puisse plus les modifier.', 'Lock filled-in fields so they can no longer be changed.'), keywords: 'figer formulaire archiver', Component: load(() => import('./tools/PageTools'), 'FlattenTool') },
+
+  // 05 Images
+  { path: 'photos-identite', cat: 'images', abbr: 'PH', isNew: true, accepts: ['image'], title: () => tr('Photos d’identité', 'ID photos'), short: () => tr('Photos', 'Photos'), description: () => tr('Recadrez en rond, en carré ou au format identité, redimensionnez et allégez vos photos.', 'Crop to round, square or ID format, resize and shrink your photos.'), keywords: 'trombinoscope badge recadrer redimensionner rond carre avatar', Component: load(() => import('./tools/ImageTools'), 'PhotosTool') },
+  { path: 'nettoyer-photos', cat: 'images', abbr: 'NP', isNew: true, accepts: ['image'], title: () => tr('Nettoyer les photos', 'Clean photos'), short: () => tr('Nettoyer photos', 'Clean photos'), description: () => tr('Retirez le lieu GPS, l’appareil et la date cachés dans une photo.', 'Remove the GPS location, device and date hidden in a photo.'), keywords: 'exif gps metadonnees localisation', Component: load(() => import('./tools/ImageTools'), 'ExifTool') },
+
+  // 06 Fichiers et sécurité
+  { path: 'chiffrer-fichier', cat: 'securite', abbr: 'CH', isNew: true, accepts: ['any'], title: () => tr('Chiffrer un fichier', 'Encrypt a file'), short: () => tr('Chiffrer', 'Encrypt'), description: () => tr('Protégez par mot de passe n’importe quel fichier : Excel de paie, export, archive.', 'Password-protect any file: payroll Excel, export, archive.'), keywords: 'mot de passe excel securiser aes', Component: load(() => import('./tools/FileTools'), 'EncryptTool') },
+  { path: 'metadonnees', cat: 'securite', abbr: 'MD', isNew: true, accepts: ['pdf'], title: () => tr('Retirer les métadonnées', 'Remove metadata'), short: () => tr('Métadonnées', 'Metadata'), description: () => tr('Effacez l’auteur, le logiciel et l’historique cachés dans un PDF.', 'Erase the author, software and history hidden in a PDF.'), keywords: 'auteur proprietes cache nettoyer', Component: load(() => import('./tools/PageTools'), 'MetadataTool') },
+  { path: 'zip', cat: 'securite', abbr: 'ZI', isNew: true, accepts: ['zip', 'any'], title: () => tr('Créer ou ouvrir un ZIP', 'Create or open a ZIP'), short: () => 'ZIP', description: () => tr('Regroupez plusieurs fichiers en une pièce jointe, ou ouvrez un ZIP reçu.', 'Bundle several files into one attachment, or open a ZIP you received.'), keywords: 'archive compresser dossier extraire', Component: load(() => import('./tools/FileTools'), 'ZipTool') },
+  { path: 'qr-code', cat: 'securite', abbr: 'QR', isNew: true, title: () => tr('QR code', 'QR code'), description: () => tr('Un QR code vers un lien, le Wi-Fi ou le contact RH, à imprimer en affiche.', 'A QR code to a link, the Wi-Fi or the HR contact, printable as a poster.'), keywords: 'qrcode affiche wifi lien livret accueil', Component: load(() => import('./tools/FileTools'), 'QrTool') },
+];
+
+export const toolByPath = (p: string) => TOOLS.find((t) => t.path === p);
+export const catById = (id: CatId) => CATEGORIES.find((c) => c.id === id)!;
+export const toolsIn = (id: CatId) => TOOLS.filter((t) => t.cat === id);
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Recherche tolérante (accents, majuscules) dans les titres, descriptions et mots-clés. */
+export function searchTools(q: string) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return TOOLS.map((t) => {
+    const title = fold(t.title());
+    const hay = `${title} ${fold(t.description())} ${fold(t.keywords ?? '')} ${fold(catById(t.cat).title())}`;
+    if (!words.every((w) => hay.includes(w))) return null;
+    const score = words.reduce((s, w) => s + (title.startsWith(w) ? 3 : title.includes(w) ? 2 : 1), 0);
+    return { t, score };
+  })
+    .filter((x): x is { t: Tool; score: number } => !!x)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.t);
+}

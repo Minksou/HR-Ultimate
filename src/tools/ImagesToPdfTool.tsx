@@ -85,7 +85,7 @@ export function ImagesToPdfTool() {
         <h1>{tr('Images en PDF', 'Images to PDF')}</h1>
         <p className="lead">{tr('Réunissez vos photos et images (JPG, PNG…) dans un seul PDF, une image par page.', 'Combine your photos and images (JPG, PNG…) into a single PDF, one image per page.')}</p>
         <Dropzone kind="image" multiple onFiles={add} />
-        <p className="privacy">🔒 {tr("Tout se fait sur votre appareil : vos images ne sont envoyées nulle part.", 'Everything happens on your device: your images are never sent anywhere.')}</p>
+        <p className="privacy"><span className="dot" /> {tr("Tout se fait sur votre appareil : vos images ne sont envoyées nulle part.", 'Everything happens on your device: your images are never sent anywhere.')}</p>
       </section>
     );
   }
