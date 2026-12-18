@@ -96,7 +96,7 @@ export function EncryptTool() {
 
   return (
     <section className="tool tool-form">
-      <h1>{tr('Chiffrer un fichier', 'Encrypt a file')}</h1>
+      <h1>{tr('Verrouiller un fichier', 'Lock a file')}</h1>
       <p className="lead">{tr('Protégez par mot de passe n’importe quel fichier, pas seulement un PDF : export Excel de paie, liste de salariés, archive…', 'Password-protect any file, not just a PDF: payroll Excel export, employee list, archive…')}</p>
       <div className="tabs" style={{ marginBottom: '1rem' }}>
         <button type="button" className={mode === 'lock' ? 'active' : ''} onClick={() => { setMode('lock'); setFile(null); setDone(null); }}>{tr('Chiffrer', 'Encrypt')}</button>

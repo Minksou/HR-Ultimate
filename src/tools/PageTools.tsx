@@ -137,9 +137,9 @@ function TextPreview({ text }: { text: string }) {
 export function FlattenTool() {
   return (
     <ToolShell
-      title={tr('Aplatir un formulaire', 'Flatten a form')}
+      title={tr('Figer un formulaire rempli', 'Lock a filled-in form')}
       lead={tr('Figez les champs remplis d’un formulaire PDF pour que plus personne ne puisse les modifier, par exemple avant d’archiver un entretien annuel.', 'Lock the filled-in fields of a PDF form so nobody can change them, for example before filing an annual review.')}
-      actionLabel={tr('Aplatir le PDF', 'Flatten PDF')}
+      actionLabel={tr('Figer le formulaire', 'Lock the form')}
       busyLabel={tr('En cours…', 'Working…')}
       run={async (file) => {
         const { flattenPdf } = await import('../lib/pdfops');
@@ -196,7 +196,7 @@ function MetaView({ file }: { file: File }) {
 export function MetadataTool() {
   return (
     <ToolShell
-      title={tr('Retirer les métadonnées', 'Remove metadata')}
+      title={tr('Effacer les infos cachées', 'Remove hidden info')}
       lead={tr('Effacez les informations cachées dans le fichier (auteur, logiciel, dates, historique) avant de l’envoyer à l’extérieur.', 'Erase the information hidden in the file (author, software, dates, history) before sending it outside.')}
       actionLabel={tr('Nettoyer le PDF', 'Clean PDF')}
       busyLabel={tr('Nettoyage…', 'Cleaning…')}
