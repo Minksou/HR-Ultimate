@@ -24,9 +24,9 @@ jobs:
       # Pas de fichiers de mise à jour ici : ils demandent la clé de signature
       - run: npm run tauri -- build --config src-tauri/tauri.ci.conf.json
         env:
-          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
+          MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID || secrets.MS_CLIENT_ID }}
       - uses: actions/upload-artifact@v4
         with:
           name: Ultimate-PDF-Windows
