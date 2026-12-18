@@ -39,15 +39,16 @@ const load = <M,>(p: () => Promise<M>, name: keyof M, props?: Record<string, unk
     return { default: props ? () => <C {...props} /> : (C as ComponentType) };
   }));
 
-export const CATEGORIES: Category[] = [
+/** Toutes les catégories, y compris l'espace Agenda (affiché à part, sous Accueil). */
+export const ALL_CATEGORIES: Category[] = [
   { id: 'rh', num: '01', color: 'var(--coral)', title: () => tr('Espace RH', 'HR space'), description: () => tr('Bulletins par salarié, CV anonymes, courriers en série, dossiers, caviardage, signature et calculs RH.', 'Payslips per employee, anonymous CVs, mail merge, employee files, redaction, signature and HR calculations.') },
   { id: 'modeles', num: '02', color: 'var(--mint)', title: () => tr('Modèles', 'Templates'), description: () => tr('44 mails, lettres et documents RH prêts à remplir : recrutement, intégration, congés, discipline, départ, attestations.', '44 ready-to-fill HR emails, letters and documents.') },
-  { id: 'agenda', num: '03', color: 'var(--lavender)', title: () => tr('Agenda', 'Calendar'), description: () => tr('Votre agenda Outlook ou Gmail dans le logiciel, et les échéances RH calculées automatiquement.', 'Your Outlook or Gmail calendar, plus HR deadlines computed automatically.') },
-  { id: 'organiser', num: '04', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
-  { id: 'convertir', num: '05', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
-  { id: 'modifier', num: '06', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
-  { id: 'images', num: '07', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
-  { id: 'securite', num: '08', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
+  { id: 'agenda', num: '', color: 'var(--lavender)', title: () => tr('Agenda', 'Calendar'), description: () => tr('Votre agenda Outlook ou Gmail dans le logiciel, et les échéances RH calculées automatiquement.', 'Your Outlook or Gmail calendar, plus HR deadlines computed automatically.') },
+  { id: 'organiser', num: '03', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
+  { id: 'convertir', num: '04', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
+  { id: 'modifier', num: '05', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
+  { id: 'images', num: '06', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
+  { id: 'securite', num: '07', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
 ];
 
 export const TOOLS: Tool[] = [
@@ -112,10 +113,12 @@ export const TOOLS: Tool[] = [
 
 export const toolByPath = (p: string) => TOOLS.find((t) => t.path === p) ?? TOOLS.find((t) => t.path.includes('/') && p.startsWith(t.path + '/'));
 /** Nombre d'outils, sans compter les rubriques de modèles. */
-export const TOOL_COUNT = TOOLS.filter((t) => t.cat !== 'modeles').length;
+export const TOOL_COUNT = TOOLS.filter((t) => t.cat !== 'modeles' && t.cat !== 'agenda').length;
 export const TEMPLATE_COUNT = 44;
 
-export const catById = (id: CatId) => CATEGORIES.find((c) => c.id === id)!;
+/** Catégories listées dans la barre latérale (l'Agenda a ses propres liens sous Accueil). */
+export const CATEGORIES: Category[] = ALL_CATEGORIES.filter((c) => c.id !== 'agenda');
+export const catById = (id: CatId) => ALL_CATEGORIES.find((c) => c.id === id)!;
 export const toolsIn = (id: CatId) => TOOLS.filter((t) => t.cat === id);
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

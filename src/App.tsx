@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
-import { ChevronIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
+import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
 import { CATEGORIES, TEMPLATE_COUNT, TOOL_COUNT, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
@@ -101,6 +101,8 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
         </button>
         <nav className="side-nav">
           <a href="#/" className={route === '' ? 'active' : ''}><HomeIcon /> {tr('Accueil', 'Home')}</a>
+          <a href="#/agenda" className={route === 'agenda' ? 'active' : ''}><CalendarIcon /> {tr('Mon agenda', 'My calendar')}</a>
+          <a href="#/echeances" className={route === 'echeances' ? 'active' : ''}><BellIcon /> {tr('Échéances RH', 'HR deadlines')}</a>
           <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
           <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
         </nav>
@@ -271,14 +273,14 @@ function CategoryPage({ id }: { id: CatId | 'tous' }) {
   const [q, setQ] = useState('');
   const [az, setAz] = useState(false);
   const c = id === 'tous' ? null : catById(id);
-  let list = c ? toolsIn(c.id) : TOOLS;
+  let list = c ? toolsIn(c.id) : TOOLS.filter((t) => t.cat !== 'agenda');
   if (q.trim()) list = searchTools(q).filter((t) => list.includes(t));
   if (az) list = [...list].sort((a, b) => a.title().localeCompare(b.title()));
   return (
     <div className="page">
       <section className="cat-hero" style={{ background: c ? `color-mix(in srgb, ${c.color} 22%, var(--surface))` : undefined }}>
         <div className="pills">
-          <span className="pill pill-num mono" style={c ? { background: c.color } : undefined}>{c ? `${c.num} / ${String(CATEGORIES.length).padStart(2, '0')} · ${toolsIn(c.id).length} ${tr('outils', 'tools')}` : `${TOOLS.length} ${tr('outils', 'tools')}`}</span>
+          <span className="pill pill-num mono" style={c ? { background: c.color } : undefined}>{c ? `${c.num} / ${String(CATEGORIES.length).padStart(2, '0')} · ${toolsIn(c.id).length} ${tr('outils', 'tools')}` : `${TOOLS.filter((t) => t.cat !== 'agenda').length} ${tr('outils', 'tools')}`}</span>
           <span className="pill"><span className="dot" /> {tr('100 % gratuit · aucun envoi', '100% free · no upload')}</span>
         </div>
         <h1>{c ? c.title() : tr('Tous les outils', 'All tools')}</h1>
@@ -363,7 +365,8 @@ export function App() {
   const tool = toolByPath(route);
   const crumbs = useMemo(() => {
     const c: { label: string; href?: string }[] = [{ label: tr('Accueil', 'Home'), href: '#/' }];
-    if (tool) c.push({ label: catById(tool.cat).title(), href: `#/c/${tool.cat}` }, { label: tool.short?.() ?? tool.title() });
+    if (tool && tool.cat === 'agenda') c.push({ label: tool.short?.() ?? tool.title() });
+    else if (tool) c.push({ label: catById(tool.cat).title(), href: `#/c/${tool.cat}` }, { label: tool.short?.() ?? tool.title() });
     else if (route.startsWith('c/') && CATEGORIES.some((x) => x.id === route.slice(2))) c.push({ label: catById(route.slice(2) as CatId).title() });
     else if (route === 'tous') c.push({ label: tr('Tous les outils', 'All tools') });
     else if (route === 'recents') c.push({ label: tr('Récents', 'Recent') });
