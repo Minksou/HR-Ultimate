@@ -6,7 +6,7 @@ import { tr } from './lib/i18n';
  * barre latérale, la recherche et les pages de catégorie s'en servent.
  */
 
-export type CatId = 'rh' | 'organiser' | 'convertir' | 'modifier' | 'images' | 'securite';
+export type CatId = 'rh' | 'modeles' | 'organiser' | 'convertir' | 'modifier' | 'images' | 'securite';
 
 export interface Category {
   id: CatId;
@@ -41,11 +41,12 @@ const load = <M,>(p: () => Promise<M>, name: keyof M, props?: Record<string, unk
 
 export const CATEGORIES: Category[] = [
   { id: 'rh', num: '01', color: 'var(--coral)', title: () => tr('Espace RH', 'HR space'), description: () => tr('Bulletins par salarié, CV anonymes, courriers en série, dossiers, caviardage, signature et calculs RH.', 'Payslips per employee, anonymous CVs, mail merge, employee files, redaction, signature and HR calculations.') },
-  { id: 'organiser', num: '02', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
-  { id: 'convertir', num: '03', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
-  { id: 'modifier', num: '04', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
-  { id: 'images', num: '05', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
-  { id: 'securite', num: '06', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
+  { id: 'modeles', num: '02', color: 'var(--mint)', title: () => tr('Modèles', 'Templates'), description: () => tr('44 mails, lettres et documents RH prêts à remplir : recrutement, intégration, congés, discipline, départ, attestations.', '44 ready-to-fill HR emails, letters and documents.') },
+  { id: 'organiser', num: '03', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
+  { id: 'convertir', num: '04', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
+  { id: 'modifier', num: '05', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
+  { id: 'images', num: '06', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
+  { id: 'securite', num: '07', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
 ];
 
 export const TOOLS: Tool[] = [
@@ -62,7 +63,17 @@ export const TOOLS: Tool[] = [
   { path: 'signer', cat: 'rh', abbr: 'SI', accepts: ['pdf'], title: () => tr('Signer un PDF', 'Sign a PDF'), short: () => tr('Signer', 'Sign'), description: () => tr('Dessinez, écrivez ou importez votre signature et placez-la sur un contrat ou une attestation.', 'Draw, type or import your signature and place it on a contract or certificate.'), keywords: 'signature contrat', Component: load(() => import('./tools/SignTool'), 'SignTool') },
   { path: 'proteger', cat: 'rh', abbr: 'MP', accepts: ['pdf'], title: () => tr('Protéger par mot de passe', 'Password-protect'), short: () => tr('Protéger', 'Protect'), description: () => tr('Verrouillez un document confidentiel avec un mot de passe (AES-256).', 'Lock a confidential document with a password (AES-256).'), keywords: 'mot de passe chiffrer verrouiller', Component: load(() => import('./tools/ProtectTool'), 'ProtectTool') },
 
-  // 02 Organiser
+  // 02 Modèles
+  { path: 'modeles/recrutement', cat: 'modeles', abbr: 'RE', isNew: true, title: () => tr('Recrutement', 'Recruitment'), description: () => tr('Candidatures, entretiens, réponses, promesse et proposition d’embauche.', 'Candidatures, entretiens, réponses, promesse et proposition d’embauche.'), keywords: 'modele template lettre mail courrier candidat candidature entretien embauche refus promesse references grille', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'recrutement' }) },
+  { path: 'modeles/integration', cat: 'modeles', abbr: 'IN', isNew: true, title: () => tr('Intégration', 'Onboarding'), description: () => tr('Bienvenue, annonce d’arrivée, pièces à fournir, checklist et livret d’accueil.', 'Bienvenue, annonce d’arrivée, pièces à fournir, checklist et livret d’accueil.'), keywords: 'modele template lettre mail courrier onboarding accueil arrivee bienvenue livret checklist pieces', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'integration' }) },
+  { path: 'modeles/contrat', cat: 'modeles', abbr: 'CT', isNew: true, title: () => tr('Contrat et période d’essai', 'Contract and probation'), description: () => tr('Renouvellement ou fin de période d’essai, avenant, renouvellement de CDD.', 'Renouvellement ou fin de période d’essai, avenant, renouvellement de CDD.'), keywords: 'modele template lettre mail courrier periode essai avenant cdd renouvellement contrat rupture', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'contrat' }) },
+  { path: 'modeles/absences', cat: 'modeles', abbr: 'AB', isNew: true, title: () => tr('Absences et congés', 'Absences and leave'), description: () => tr('Congés, justificatifs, absence injustifiée, retour d’arrêt maladie.', 'Congés, justificatifs, absence injustifiée, retour d’arrêt maladie.'), keywords: 'modele template lettre mail courrier conges absence arret maladie justificatif abandon poste reprise mise en demeure', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'absences' }) },
+  { path: 'modeles/suivi', cat: 'modeles', abbr: 'SU', isNew: true, title: () => tr('Suivi et entretiens', 'Reviews'), description: () => tr('Entretien annuel, entretien professionnel, visite médicale.', 'Entretien annuel, entretien professionnel, visite médicale.'), keywords: 'modele template lettre mail courrier entretien annuel professionnel evaluation visite medicale trame', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'suivi' }) },
+  { path: 'modeles/discipline', cat: 'modeles', abbr: 'DI', isNew: true, title: () => tr('Discipline', 'Discipline'), description: () => tr('Rappel à l’ordre, avertissement, convocation, mise à pied.', 'Rappel à l’ordre, avertissement, convocation, mise à pied.'), keywords: 'modele template lettre mail courrier sanction avertissement mise a pied rappel ordre disciplinaire convocation', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'discipline' }) },
+  { path: 'modeles/depart', cat: 'modeles', abbr: 'DE', isNew: true, title: () => tr('Départ', 'Leaving'), description: () => tr('Démission, préavis, licenciement, rupture conventionnelle, certificat de travail.', 'Démission, préavis, licenciement, rupture conventionnelle, certificat de travail.'), keywords: 'modele template lettre mail courrier demission licenciement rupture conventionnelle preavis certificat travail depart checklist', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'depart' }) },
+  { path: 'modeles/attestations', cat: 'modeles', abbr: 'AT', isNew: true, title: () => tr('Attestations et vie courante', 'Certificates'), description: () => tr('Attestation employeur ou de salaire, note au personnel, réunion du CSE.', 'Attestation employeur ou de salaire, note au personnel, réunion du CSE.'), keywords: 'modele template lettre mail courrier attestation employeur salaire note personnel cse reunion', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'attestations' }) },
+
+  // 03 Organiser
   { path: 'fusionner', cat: 'organiser', abbr: 'FU', accepts: ['pdf'], title: () => tr('Fusionner PDF', 'Merge PDF'), description: () => tr('Combinez plusieurs PDF et placez chaque page où vous voulez.', 'Combine several PDFs and place every page where you want.'), keywords: 'assembler combiner joindre', Component: load(() => import('./tools/MergeTool'), 'MergeTool') },
   { path: 'diviser', cat: 'organiser', abbr: 'DI', accepts: ['pdf'], title: () => tr('Diviser PDF', 'Split PDF'), description: () => tr('Séparez un PDF en plusieurs fichiers, par plages ou page par page.', 'Split a PDF into several files, by ranges or page by page.'), keywords: 'separer couper', Component: load(() => import('./tools/SplitTool'), 'SplitTool') },
   { path: 'organiser', cat: 'organiser', abbr: 'OR', isNew: true, accepts: ['pdf'], title: () => tr('Organiser les pages', 'Organize pages'), short: () => tr('Organiser', 'Organize'), description: () => tr('Réordonnez, supprimez, dupliquez ou tournez les pages, en miniatures.', 'Reorder, delete, duplicate or rotate pages, as thumbnails.'), keywords: 'reordonner supprimer pages dupliquer ordre', Component: load(() => import('./tools/MergeTool'), 'MergeTool', { mode: 'organize' }) },
@@ -94,7 +105,11 @@ export const TOOLS: Tool[] = [
   { path: 'qr-code', cat: 'securite', abbr: 'QR', isNew: true, title: () => tr('QR code', 'QR code'), description: () => tr('Un QR code vers un lien, le Wi-Fi ou le contact RH, à imprimer en affiche.', 'A QR code to a link, the Wi-Fi or the HR contact, printable as a poster.'), keywords: 'qrcode affiche wifi lien livret accueil', Component: load(() => import('./tools/FileTools'), 'QrTool') },
 ];
 
-export const toolByPath = (p: string) => TOOLS.find((t) => t.path === p);
+export const toolByPath = (p: string) => TOOLS.find((t) => t.path === p) ?? TOOLS.find((t) => t.path.includes('/') && p.startsWith(t.path + '/'));
+/** Nombre d'outils, sans compter les rubriques de modèles. */
+export const TOOL_COUNT = TOOLS.filter((t) => t.cat !== 'modeles').length;
+export const TEMPLATE_COUNT = 44;
+
 export const catById = (id: CatId) => CATEGORIES.find((c) => c.id === id)!;
 export const toolsIn = (id: CatId) => TOOLS.filter((t) => t.cat === id);
 

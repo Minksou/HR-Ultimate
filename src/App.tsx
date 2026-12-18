@@ -5,7 +5,7 @@ import { SavedToast } from './components/SavedToast';
 import { ChevronIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
-import { CATEGORIES, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
+import { CATEGORIES, TEMPLATE_COUNT, TOOL_COUNT, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
 
 /** Nom de l'application. */
 export const brand = () => 'HR Ultimate';
@@ -51,7 +51,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       <div className="palette" role="dialog" aria-label={tr('Rechercher un outil', 'Search a tool')} onMouseDown={(e) => e.stopPropagation()}>
         <div className="palette-input">
           <SearchIcon size={18} />
-          <input ref={input} value={q} placeholder={tr(`Rechercher parmi ${TOOLS.length} outils…`, `Search ${TOOLS.length} tools…`)}
+          <input ref={input} value={q} placeholder={tr(`Rechercher parmi ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles…`, `Search ${TOOL_COUNT} tools and ${TEMPLATE_COUNT} templates…`)}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') onClose();
@@ -104,7 +104,7 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
           <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
           <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
         </nav>
-        <div className="side-label">{tr(`Catégories (${TOOLS.length} outils)`, `Categories (${TOOLS.length} tools)`)}</div>
+        <div className="side-label">{tr(`Catégories (${TOOL_COUNT} outils)`, `Categories (${TOOL_COUNT} tools)`)}</div>
         <ul className="side-cats">
           {CATEGORIES.map((c) => {
             const list = toolsIn(c.id);
@@ -118,7 +118,7 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
                 {isOpen && (
                   <ul className="side-tools">
                     {list.map((t) => (
-                      <li key={t.path}><a href={`#/${t.path}`} className={route === t.path ? 'active' : ''}>{t.short?.() ?? t.title()}{t.isNew && <span className="new-dot" title={tr('Nouveau', 'New')} />}</a></li>
+                      <li key={t.path}><a href={`#/${t.path}`} className={route === t.path || route.startsWith(t.path + '/') ? 'active' : ''}>{t.short?.() ?? t.title()}{t.isNew && <span className="new-dot" title={tr('Nouveau', 'New')} />}</a></li>
                     ))}
                   </ul>
                 )}
@@ -217,14 +217,14 @@ function Home() {
       <section className="hero">
         <div className="hero-text">
           <div className="pills">
-            <span className="pill"><span className="dot" /> {tr(`${TOOLS.length} outils · gratuits pour toujours`, `${TOOLS.length} tools · free forever`)}</span>
+            <span className="pill"><span className="dot" /> {tr(`${TOOL_COUNT} outils · ${TEMPLATE_COUNT} modèles · gratuits pour toujours`, `${TOOL_COUNT} tools · ${TEMPLATE_COUNT} templates · free forever`)}</span>
             <span className="pill pill-soft">{tr('Aucun envoi · aucun compte · aucun filigrane', 'No upload · no account · no watermark')}</span>
           </div>
           <h1>{tr('La boîte à outils', 'The')} <mark>{tr('PDF et RH', 'PDF and HR')}</mark> {tr('qui reste sur votre ordinateur.', 'toolbox that stays on your computer.')}</h1>
           <p className="lead">{tr('Bulletins de paie, CV anonymes, courriers en série, contrats, dossiers du personnel : préparez vos documents RH en quelques clics. Les données de vos salariés ne quittent jamais votre appareil.', 'Payslips, anonymous CVs, mail merge, contracts, staff files: prepare your HR documents in a few clicks. Your employees’ data never leaves your device.')}</p>
           <div className="row">
             <a className="btn btn-primary btn-big" href="#/c/rh">{tr('Ouvrir l’Espace RH', 'Open the HR space')}</a>
-            <a className="btn btn-big" href="#/tous">{tr(`Voir les ${TOOLS.length} outils`, `See all ${TOOLS.length} tools`)}</a>
+            <a className="btn btn-big" href="#/tous">{tr(`Voir les ${TOOL_COUNT} outils`, `See all ${TOOL_COUNT} tools`)}</a>
           </div>
         </div>
         <DropAnything />
@@ -254,7 +254,7 @@ function Home() {
       <div className="cat-grid">
         {CATEGORIES.map((c) => (
           <a key={c.id} className="ccard" href={`#/c/${c.id}`}>
-            <div className="tcard-top"><Num cat={c.id} /><span className="muted small">{toolsIn(c.id).length} {tr('outils', 'tools')}</span></div>
+            <div className="tcard-top"><Num cat={c.id} /><span className="muted small">{c.id === 'modeles' ? tr(`${TEMPLATE_COUNT} modèles`, `${TEMPLATE_COUNT} templates`) : <>{toolsIn(c.id).length} {tr('outils', 'tools')}</>}</span></div>
             <h3>{c.title()}</h3>
             <p>{c.description()}</p>
           </a>
@@ -398,8 +398,8 @@ export function App() {
         <UpdateBanner />
         <main key={route + lang}>{page}</main>
         <footer className="footer">
-          <p><strong>{brand()}</strong> {tr(`· ${TOOLS.length} outils gratuits qui tournent sur votre appareil : rien n’est envoyé sur internet.`, `· ${TOOLS.length} free tools that run on your device: nothing is sent over the internet.`)}</p>
-          <p className="footer-links">{CATEGORIES.map((c) => <a key={c.id} href={`#/c/${c.id}`}>{c.title()} ({toolsIn(c.id).length})</a>)}</p>
+          <p><strong>{brand()}</strong> {tr(`· ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles gratuits qui tournent sur votre appareil : rien n’est envoyé sur internet.`, `· ${TOOL_COUNT} free tools and ${TEMPLATE_COUNT} templates that run on your device: nothing is sent over the internet.`)}</p>
+          <p className="footer-links">{CATEGORIES.map((c) => <a key={c.id} href={`#/c/${c.id}`}>{c.title()} ({c.id === 'modeles' ? TEMPLATE_COUNT : toolsIn(c.id).length})</a>)}</p>
           <p className="muted small"><span className="dot" /> {tr('100 % gratuit · fonctionne hors ligne · open source', '100% free · works offline · open source')}</p>
         </footer>
       </div>
