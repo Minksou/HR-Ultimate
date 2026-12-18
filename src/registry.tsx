@@ -6,7 +6,7 @@ import { tr } from './lib/i18n';
  * barre latérale, la recherche et les pages de catégorie s'en servent.
  */
 
-export type CatId = 'rh' | 'modeles' | 'organiser' | 'convertir' | 'modifier' | 'images' | 'securite';
+export type CatId = 'rh' | 'modeles' | 'agenda' | 'organiser' | 'convertir' | 'modifier' | 'images' | 'securite';
 
 export interface Category {
   id: CatId;
@@ -42,11 +42,12 @@ const load = <M,>(p: () => Promise<M>, name: keyof M, props?: Record<string, unk
 export const CATEGORIES: Category[] = [
   { id: 'rh', num: '01', color: 'var(--coral)', title: () => tr('Espace RH', 'HR space'), description: () => tr('Bulletins par salarié, CV anonymes, courriers en série, dossiers, caviardage, signature et calculs RH.', 'Payslips per employee, anonymous CVs, mail merge, employee files, redaction, signature and HR calculations.') },
   { id: 'modeles', num: '02', color: 'var(--mint)', title: () => tr('Modèles', 'Templates'), description: () => tr('44 mails, lettres et documents RH prêts à remplir : recrutement, intégration, congés, discipline, départ, attestations.', '44 ready-to-fill HR emails, letters and documents.') },
-  { id: 'organiser', num: '03', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
-  { id: 'convertir', num: '04', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
-  { id: 'modifier', num: '05', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
-  { id: 'images', num: '06', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
-  { id: 'securite', num: '07', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
+  { id: 'agenda', num: '03', color: 'var(--lavender)', title: () => tr('Agenda', 'Calendar'), description: () => tr('Votre agenda Outlook ou Gmail dans le logiciel, et les échéances RH calculées automatiquement.', 'Your Outlook or Gmail calendar, plus HR deadlines computed automatically.') },
+  { id: 'organiser', num: '04', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
+  { id: 'convertir', num: '05', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
+  { id: 'modifier', num: '06', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
+  { id: 'images', num: '07', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
+  { id: 'securite', num: '08', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
 ];
 
 export const TOOLS: Tool[] = [
@@ -73,7 +74,11 @@ export const TOOLS: Tool[] = [
   { path: 'modeles/depart', cat: 'modeles', abbr: 'DE', isNew: true, title: () => tr('Départ', 'Leaving'), description: () => tr('Démission, préavis, licenciement, rupture conventionnelle, certificat de travail.', 'Démission, préavis, licenciement, rupture conventionnelle, certificat de travail.'), keywords: 'modele template lettre mail courrier demission licenciement rupture conventionnelle preavis certificat travail depart checklist', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'depart' }) },
   { path: 'modeles/attestations', cat: 'modeles', abbr: 'AT', isNew: true, title: () => tr('Attestations et vie courante', 'Certificates'), description: () => tr('Attestation employeur ou de salaire, note au personnel, réunion du CSE.', 'Attestation employeur ou de salaire, note au personnel, réunion du CSE.'), keywords: 'modele template lettre mail courrier attestation employeur salaire note personnel cse reunion', Component: load(() => import('./tools/TemplatesTool'), 'TemplatesTool', { group: 'attestations' }) },
 
-  // 03 Organiser
+  // 03 Agenda
+  { path: 'agenda', cat: 'agenda', abbr: 'AG', isNew: true, title: () => tr('Mon agenda', 'My calendar'), short: () => tr('Mon agenda', 'My calendar'), description: () => tr('Votre agenda Outlook ou Gmail en lecture seule, avec vos échéances et rendez-vous RH.', 'Your Outlook or Gmail calendar, read-only, with HR deadlines.'), keywords: 'calendrier rendez-vous outlook gmail google agenda planning', Component: load(() => import('./tools/AgendaTool'), 'AgendaTool') },
+  { path: 'echeances', cat: 'agenda', abbr: 'EC', isNew: true, title: () => tr('Échéances RH', 'HR deadlines'), description: () => tr('Fins de période d’essai et de CDD, entretiens professionnels, visites médicales : calculés pour chaque salarié.', 'Probation and fixed-term ends, reviews, medical visits: computed for each employee.'), keywords: 'echeance rappel periode essai cdd entretien professionnel visite medicale alerte date', Component: load(() => import('./tools/AgendaTool'), 'DeadlinesTool') },
+
+  // 04 Organiser
   { path: 'fusionner', cat: 'organiser', abbr: 'FU', accepts: ['pdf'], title: () => tr('Fusionner PDF', 'Merge PDF'), description: () => tr('Combinez plusieurs PDF et placez chaque page où vous voulez.', 'Combine several PDFs and place every page where you want.'), keywords: 'assembler combiner joindre', Component: load(() => import('./tools/MergeTool'), 'MergeTool') },
   { path: 'diviser', cat: 'organiser', abbr: 'DI', accepts: ['pdf'], title: () => tr('Diviser PDF', 'Split PDF'), description: () => tr('Séparez un PDF en plusieurs fichiers, par plages ou page par page.', 'Split a PDF into several files, by ranges or page by page.'), keywords: 'separer couper', Component: load(() => import('./tools/SplitTool'), 'SplitTool') },
   { path: 'organiser', cat: 'organiser', abbr: 'OR', isNew: true, accepts: ['pdf'], title: () => tr('Organiser les pages', 'Organize pages'), short: () => tr('Organiser', 'Organize'), description: () => tr('Réordonnez, supprimez, dupliquez ou tournez les pages, en miniatures.', 'Reorder, delete, duplicate or rotate pages, as thumbnails.'), keywords: 'reordonner supprimer pages dupliquer ordre', Component: load(() => import('./tools/MergeTool'), 'MergeTool', { mode: 'organize' }) },

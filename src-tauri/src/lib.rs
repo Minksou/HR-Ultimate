@@ -1,3 +1,5 @@
+mod calendar;
+
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -105,10 +107,19 @@ fn percent_decode(s: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .manage(SavedFiles::default())
+        .manage(calendar::CalendarState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![save_file, open_saved, reveal_saved])
+        .invoke_handler(tauri::generate_handler![
+            save_file,
+            open_saved,
+            reveal_saved,
+            calendar::calendar_connect,
+            calendar::calendar_status,
+            calendar::calendar_disconnect,
+            calendar::calendar_events
+        ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement d'HR Ultimate");
 }
