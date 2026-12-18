@@ -53,7 +53,7 @@ export function UpdateBanner() {
       ) : (
         <>
           <span>
-            {tr("Une nouvelle version d'Ultimate PDF est disponible", 'A new version of Ultimate PDF is available')} (<strong>{update.version}</strong>).
+            {tr("Une nouvelle version d'HR Ultimate est disponible", 'A new version of HR Ultimate is available')} (<strong>{update.version}</strong>).
           </span>
           <button className="btn btn-primary" type="button" onClick={install}>
             {tr('Mettre à jour et redémarrer', 'Update and restart')}

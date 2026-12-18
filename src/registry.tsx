@@ -41,11 +41,11 @@ const load = <M,>(p: () => Promise<M>, name: keyof M, props?: Record<string, unk
 
 export const CATEGORIES: Category[] = [
   { id: 'rh', num: '01', color: 'var(--coral)', title: () => tr('Espace RH', 'HR space'), description: () => tr('Bulletins par salarié, CV anonymes, courriers en série, dossiers, caviardage, signature et calculs RH.', 'Payslips per employee, anonymous CVs, mail merge, employee files, redaction, signature and HR calculations.') },
-  { id: 'organiser', num: '02', color: 'var(--yellow)', title: () => tr('Pages d’un PDF', 'PDF pages'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
-  { id: 'convertir', num: '03', color: 'var(--blue)', title: () => tr('Changer de format', 'Change format'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
-  { id: 'modifier', num: '04', color: 'var(--mint)', title: () => tr('Retoucher un PDF', 'Touch up a PDF'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
-  { id: 'images', num: '05', color: 'var(--lavender)', title: () => tr('Photos', 'Photos'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
-  { id: 'securite', num: '06', color: 'var(--yellow)', title: () => tr('Partage sécurisé', 'Secure sharing'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
+  { id: 'organiser', num: '02', color: 'var(--yellow)', title: () => tr('Organiser', 'Organize'), description: () => tr('Fusionner, diviser, réordonner, extraire, pivoter et nettoyer les pages d’un PDF.', 'Merge, split, reorder, extract, rotate and clean up the pages of a PDF.') },
+  { id: 'convertir', num: '03', color: 'var(--blue)', title: () => tr('Convertir', 'Convert'), description: () => tr('Transformer un PDF en Word, en images ou en texte, et des photos en PDF.', 'Turn a PDF into Word, images or text, and photos into a PDF.') },
+  { id: 'modifier', num: '04', color: 'var(--mint)', title: () => tr('Modifier', 'Edit'), description: () => tr('Alléger, numéroter, ajouter un filigrane ou un en-tête, figer un formulaire.', 'Shrink, number, add a watermark or a header, lock a form.') },
+  { id: 'images', num: '05', color: 'var(--lavender)', title: () => tr('Images', 'Images'), description: () => tr('Photos d’identité recadrées et photos nettoyées de leurs données cachées.', 'Cropped ID photos and photos cleaned of their hidden data.') },
+  { id: 'securite', num: '06', color: 'var(--yellow)', title: () => tr('Fichiers et sécurité', 'Files and security'), description: () => tr('Verrouiller un fichier par mot de passe, effacer les infos cachées, ZIP et QR code.', 'Lock a file with a password, remove hidden info, ZIP and QR code.') },
 ];
 
 export const TOOLS: Tool[] = [

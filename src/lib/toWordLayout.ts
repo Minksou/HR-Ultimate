@@ -329,7 +329,7 @@ export async function pdfToDocxLayout(bytes: Uint8Array, options: LayoutOptions 
 
   return Packer.toBlob(
     new Document({
-      creator: 'Ultimate PDF',
+      creator: 'HR Ultimate',
       styles: { default: { document: { run: { font: 'Arial' }, paragraph: { spacing: { before: 0, after: 0 } } } } },
       sections,
     }),

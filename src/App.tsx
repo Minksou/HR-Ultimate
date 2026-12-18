@@ -7,8 +7,8 @@ import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
 import { CATEGORIES, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
 
-/** Nom affiché de l'application (le logiciel lui-même s'appelle Ultimate PDF). */
-export const brand = () => tr('RH Ultimate PDF', 'HR Ultimate PDF');
+/** Nom de l'application. */
+export const brand = () => 'HR Ultimate';
 
 function useRoute() {
   const get = () => window.location.hash.replace(/^#\/?/, '');
@@ -94,7 +94,7 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
       <aside className={`sidebar${open ? ' open' : ''}`} onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onClose(); }}>
         <a href="#/" className="logo">
           <span className="logo-mark"><PeopleIcon size={18} /></span>
-          <span className="logo-text"><span className="logo-hr">{tr('RH', 'HR')}</span> ULTIMATE PDF</span>
+          <span className="logo-text"><span className="logo-hr">HR</span> ULTIMATE</span>
         </a>
         <button type="button" className="side-search" onClick={onSearch}>
           <SearchIcon /> <span>{tr('Rechercher', 'Search')}</span> <kbd>Ctrl</kbd><kbd>K</kbd>

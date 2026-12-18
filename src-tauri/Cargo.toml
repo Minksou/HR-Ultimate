@@ -1,8 +1,8 @@
 [package]
 name = "ultimate-pdf"
 version = "0.1.0"
-description = "Ultimate PDF : outils PDF gratuits, 100 % hors ligne"
-authors = ["Ultimate PDF"]
+description = "HR Ultimate : outils PDF gratuits, 100 % hors ligne"
+authors = ["HR Ultimate"]
 edition = "2021"
 rust-version = "1.77"
 

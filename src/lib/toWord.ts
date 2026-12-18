@@ -365,7 +365,7 @@ export async function pdfToDocx(bytes: Uint8Array, options: WordOptions): Promis
   if (!children.length) children.push(new Paragraph(''));
 
   const docx = new Document({
-    creator: 'Ultimate PDF',
+    creator: 'HR Ultimate',
     styles: {
       default: {
         document: { run: { size: Math.round(bodySize * 2), font: 'Arial' } },

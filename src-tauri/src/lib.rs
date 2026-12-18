@@ -110,5 +110,5 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![save_file, open_saved, reveal_saved])
         .run(tauri::generate_context!())
-        .expect("erreur au lancement d'Ultimate PDF");
+        .expect("erreur au lancement d'HR Ultimate");
 }

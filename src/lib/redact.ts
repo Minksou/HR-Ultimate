@@ -64,8 +64,8 @@ export async function redactPdf(
   out.setAuthor('');
   out.setSubject('');
   out.setKeywords([]);
-  out.setCreator('Ultimate PDF');
-  out.setProducer('Ultimate PDF');
+  out.setCreator('HR Ultimate');
+  out.setProducer('HR Ultimate');
   return out.save();
 }
 
