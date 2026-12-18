@@ -35,7 +35,7 @@ dossiers disciplinaires…) et dans le respect du RGPD.
 
 ## 📥 Installation (Windows)
 
-1. Ouvrez la page de la [dernière version](https://github.com/Minksou/Ultimate-PDF/releases/latest).
+1. Ouvrez la page de la [dernière version](https://github.com/Minksou/HR-Ultimate/releases/latest).
 2. Dans la partie **Assets**, téléchargez le fichier qui se termine par **`_x64-setup.exe`**.
 3. Lancez-le et suivez l'installation (quelques secondes, pas besoin d'être administrateur).
 

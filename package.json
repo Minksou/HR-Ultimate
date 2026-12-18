@@ -13,14 +13,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Minksou/Ultimate-PDF.git"
+    "url": "git+https://github.com/Minksou/HR-Ultimate.git"
   },
   "keywords": [],
   "author": "",
   "bugs": {
-    "url": "https://github.com/Minksou/Ultimate-PDF/issues"
+    "url": "https://github.com/Minksou/HR-Ultimate/issues"
   },
-  "homepage": "https://github.com/Minksou/Ultimate-PDF#readme",
+  "homepage": "https://github.com/Minksou/HR-Ultimate#readme",
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
     "@dnd-kit/core": "^6.3.1",
