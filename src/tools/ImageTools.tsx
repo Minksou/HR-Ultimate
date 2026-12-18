@@ -70,7 +70,7 @@ export function PhotosTool() {
     return (
       <section className="tool">
         <h1>{tr('Photos d’identité', 'ID photos')}</h1>
-        <p className="lead">{tr('Recadrez en rond, en carré ou au format identité, redimensionnez et allégez une ou plusieurs photos d’un coup : trombinoscope, badges, organigramme…', 'Crop to round, square or ID format, resize and shrink one or several photos at once: staff directory, badges, org chart…')}</p>
+        <p className="lead">{tr('Recadrez en rond, en carré ou au format identité, floutez le fond derrière la personne, redimensionnez et allégez une ou plusieurs photos d’un coup : photo de CV, trombinoscope, badges…', 'Crop to round, square or ID format, blur the background behind the person, resize and shrink one or several photos at once: CV photo, staff directory, badges…')}</p>
         <Dropzone kind="image" multiple onFiles={setFiles} />
         <Privacy />
       </section>
@@ -104,6 +104,16 @@ export function PhotosTool() {
             <label className="field">{tr('Cadrage vertical', 'Vertical framing')}
               <input type="range" min={0} max={1} step={0.05} value={o.vertical} onChange={(e) => setO({ ...o, vertical: parseFloat(e.target.value) })} />
               <span className="muted small">{tr('Vers le haut pour garder le visage', 'Towards the top to keep the face')}</span>
+            </label>
+          )}
+          <label className="check">
+            <input type="checkbox" checked={!!o.blur} onChange={(e) => setO({ ...o, blur: e.target.checked ? 0.5 : 0 })} />
+            {tr('Flouter le fond derrière la personne', 'Blur the background behind the person')}
+          </label>
+          {!!o.blur && (
+            <label className="field">{tr('Intensité du flou', 'Blur strength')}
+              <input type="range" min={0.1} max={1} step={0.05} value={o.blur} onChange={(e) => setO({ ...o, blur: parseFloat(e.target.value) })} />
+              <span className="muted small">{tr('La personne est détectée automatiquement, sur votre appareil.', 'The person is detected automatically, on your device.')}</span>
             </label>
           )}
           <label className="field">{tr('Largeur (pixels)', 'Width (pixels)')}

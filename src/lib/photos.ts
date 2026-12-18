@@ -15,12 +15,20 @@ export interface PhotoOptions {
   vertical: number;
   format: OutFormat;
   quality: number;
+  /** Flou du fond derrière la personne : 0 = aucun, sinon 0,1 à 1. */
+  blur?: number;
 }
 
 const MIME: Record<OutFormat, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
 export async function processPhoto(file: Blob, o: PhotoOptions) {
-  const bmp = await createImageBitmap(file); // redresse la photo selon l'EXIF
+  let bmp = await createImageBitmap(file); // redresse la photo selon l'EXIF
+  if (o.blur && o.blur > 0) {
+    const { blurBackground } = await import('./segment');
+    const blurred = await blurBackground(bmp, o.blur, file);
+    bmp.close();
+    bmp = blurred;
+  }
   const ratio = o.shape === 'square' || o.shape === 'round' ? 1 : o.shape === 'id' ? 35 / 45 : bmp.width / bmp.height;
   // Plus grand cadre de ce rapport qui tient dans l'image
   let cw = bmp.width;
