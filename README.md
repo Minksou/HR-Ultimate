@@ -1,12 +1,15 @@
-# Ultimate PDF (RH Ultimate PDF)
+# HR Ultimate
 
-**La boîte à outils PDF gratuite pour les ressources humaines, qui fonctionne entièrement sur votre ordinateur.**
+**Le logiciel gratuit des ressources humaines, qui fonctionne entièrement sur votre ordinateur.**
 
-Ultimate PDF est une application Windows gratuite et open source, dans l'esprit d'iLovePDF, pensée pour les équipes RH :
-découper les bulletins de paie, caviarder un document, préparer un bordereau de pièces, signer un contrat,
-protéger un fichier par mot de passe… et tous les outils PDF du quotidien (fusionner, diviser, convertir en Word, compresser…).
+HR Ultimate est une application Windows gratuite et open source pensée pour les équipes RH. Elle réunit au même endroit :
 
-L'interface est en français et en anglais (« RH Ultimate PDF » / « HR Ultimate PDF »).
+- **32 outils** : bulletins de paie par salarié, CV anonymes, courriers en série, caviardage, signature, calculateurs RH,
+  et tous les outils PDF du quotidien (fusionner, diviser, convertir en Word, compresser…) ;
+- **44 modèles RH** prêts à remplir et modifiables (mails, lettres, documents) ;
+- **un agenda** qui affiche votre agenda Outlook ou Gmail et calcule les échéances RH de vos salariés.
+
+L'interface est en français et en anglais. Anciennement « Ultimate PDF » / « RH Ultimate PDF ».
 
 ## 🔒 Vos documents ne quittent jamais votre ordinateur
 
@@ -15,10 +18,16 @@ C'est le principe de base de l'application :
 - **Tout le traitement se fait en local**, sur votre poste. Aucun fichier, aucune donnée de salarié n'est envoyé
   sur un serveur, ni chez nous ni chez une entreprise tierce. Il n'y a d'ailleurs aucun serveur : le projet n'en a pas.
 - **Pas de compte, pas d'inscription, pas de publicité, pas de statistiques d'utilisation.**
-- **Fonctionne hors ligne** : vous pouvez couper Internet, tous les outils continuent de marcher.
-- La seule connexion que fait l'application est la **vérification des mises à jour** au démarrage : elle lit sur
-  GitHub un petit fichier qui indique le numéro de la dernière version. Aucun document n'est concerné.
-- L'application est verrouillée par une politique de sécurité stricte qui lui interdit de contacter d'autres sites.
+- **Fonctionne hors ligne** : vous pouvez couper Internet, tous les outils et les modèles continuent de marcher.
+- L'application se connecte à Internet dans deux cas seulement :
+  - la **vérification des mises à jour** au démarrage, qui lit sur GitHub un petit fichier indiquant le numéro de la
+    dernière version ;
+  - l'**agenda**, uniquement si vous choisissez de connecter votre compte Google ou Microsoft. L'application lit alors
+    votre agenda directement chez Google ou Microsoft, en lecture seule. Rien ne passe par un autre serveur, et la clé
+    de connexion est rangée dans le coffre-fort de Windows (Gestionnaire d'identification). Vous pouvez vous
+    déconnecter à tout moment.
+- Vos salariés suivis dans « Échéances RH », vos rendez-vous et vos modèles modifiés restent enregistrés sur votre ordinateur.
+- L'application est verrouillée par une politique de sécurité stricte qui l'empêche d'envoyer quoi que ce soit ailleurs.
 - Le code est public : n'importe qui peut vérifier ce qu'il fait.
 
 C'est ce qui permet de l'utiliser sans risque pour des documents confidentiels (paie, contrats, arrêts maladie,
@@ -38,36 +47,93 @@ dossiers disciplinaires…) et dans le respect du RGPD.
 propose de l'installer en un clic. Les mises à jour sont signées numériquement : l'application refuse toute mise à jour
 qui ne viendrait pas de ce projet.
 
-## 🧰 Les outils
+## 🗓️ Agenda
+
+| Espace | Ce qu'il fait |
+| --- | --- |
+| **Mon agenda** | Affiche votre agenda Outlook ou Gmail (lecture seule) dans le logiciel, en vue mois ou en liste, avec vos échéances et vos rendez-vous RH. Chaque échéance propose le modèle de courrier qui va avec. Export `.ics` pour l'ajouter à votre agenda. |
+| **Échéances RH** | Ajoutez vos salariés (date d'entrée, période d'essai, fin de CDD…) : l'application calcule les fins de période d'essai (avec le délai de prévenance), les fins de CDD, les entretiens professionnels (tous les 2 ans, bilan à 6 ans) et les visites médicales, et signale ce qui est en retard ou proche. |
+
+## 📝 Modèles RH (44)
+
+Des mails, lettres et documents prêts à l'emploi, rangés en 8 thèmes : recrutement, intégration, contrat et période
+d'essai, absences et congés, suivi et entretiens, discipline, départ, attestations.
+
+- Une **barre « À remplir »** à côté du modèle : tapez le nom, le poste, les dates… et le texte se complète tout seul.
+  Les informations de votre entreprise sont mémorisées une fois pour toutes.
+- Le **texte se modifie directement dans le logiciel** (pas besoin d'ouvrir Word), et vous pouvez ajouter vos propres champs.
+- Copiez l'objet et le texte d'un mail, ou téléchargez la lettre en **PDF** ou en **Word**.
+
+## 🧰 Les outils (32)
 
 ### Espace RH
 
 | Outil | Ce qu'il fait |
 | --- | --- |
-| **Bulletins de paie par salarié** | Découpe le PDF de paie du mois en un fichier par salarié, nommé automatiquement (ex. `Paie_2026-12_DUPONT_Marie.pdf`). Il suffit de cliquer sur le nom d'un salarié sur la première page. Mot de passe facultatif : aucun, le même pour tous, ou un par salarié à partir d'un fichier Excel ou CSV. Les fichiers sont regroupés dans un ZIP. |
-| **Caviarder un document** | Noircit définitivement des noms, salaires, numéros de sécurité sociale, e-mails, téléphones, IBAN… avant de transmettre un dossier (prud'hommes, demande d'accès RGPD, CV anonyme). Recherche automatique ou zones dessinées à la main. Les pages caviardées sont converties en image : le texte masqué n'est plus du tout présent dans le fichier, et l'outil le vérifie automatiquement. |
-| **Bordereau de pièces** | Ajoute un tampon « Pièce n° 1, 2, 3… » sur chaque document et génère la page de bordereau qui les liste, pour un contentieux ou un contrôle. Résultat en un seul PDF ou en fichiers séparés dans un ZIP. |
-| **Signer un PDF** | Dessinez votre signature, écrivez-la ou importez une image (le fond blanc devient transparent). Placez-la où vous voulez, déplacez-la, redimensionnez-la, ajoutez « Lu et approuvé, le … ». La signature peut être mémorisée sur votre ordinateur. Il s'agit d'une signature simple (comme une signature scannée), pas d'une signature électronique qualifiée. |
-| **Protéger par mot de passe** | Verrouille un document confidentiel avec un mot de passe (chiffrement AES-256, le standard le plus solide des PDF). |
+| **Bulletins de paie par salarié** | Découpez le PDF de paie en un fichier par salarié, nommé automatiquement, avec mot de passe si besoin. |
+| **Anonymiser des CV** | Masquez nom, photo, âge, adresse et coordonnées de plusieurs CV d’un coup. |
+| **Courriers en série** | Un modèle + un tableau Excel = un document par salarié : attestations, convocations, avenants. |
+| **Comparer deux versions** | Voyez ce qui a changé entre deux versions d’un contrat ou du règlement intérieur. |
+| **Dossier du salarié** | Réunissez les pièces d’un salarié en un PDF avec sommaire cliquable et signets. |
+| **Remplir un formulaire PDF** | Tapez dans les cases d’un Cerfa ou d’un formulaire, ou écrivez où vous voulez sur un PDF. |
+| **Calculateurs RH** | Ancienneté, préavis, indemnité légale de licenciement, congés payés, jours ouvrés. |
+| **Caviarder un document** | Noircissez définitivement noms, salaires, n° de sécu… avant de transmettre un dossier. |
+| **Bordereau de pièces** | Numérotez vos pièces et générez le bordereau pour un contentieux ou un contrôle. |
+| **Signer un PDF** | Dessinez, écrivez ou importez votre signature et placez-la sur un contrat ou une attestation. |
+| **Protéger par mot de passe** | Verrouillez un document confidentiel avec un mot de passe (AES-256). |
 
-### Outils PDF
+### Organiser
 
 | Outil | Ce qu'il fait |
 | --- | --- |
-| **Fusionner PDF** | Assemble plusieurs PDF. Toutes les pages s'affichent en miniatures : glissez-déposez-les pour choisir leur ordre, pivotez, dupliquez ou retirez une page. |
-| **Diviser PDF** | Par plages (`1-3, 5, 8-fin`), par lots de N pages, ou en choisissant les pages de chaque fichier. |
-| **PDF en Word** | Produit un `.docx` modifiable qui garde la mise en page d'origine. S'ouvre dans Word ou LibreOffice. |
-| **Compresser PDF** | Réduit le poids du fichier (images recompressées) pour l'envoyer plus facilement par e-mail. |
-| **Images en PDF** | Réunit des photos JPG ou PNG dans un seul PDF. |
-| **PDF en images** | Transforme chaque page en image JPG ou PNG. |
-| **Pivoter PDF** | Tourne toutes les pages ou seulement celles qui sont à l'envers. |
-| **Numéroter les pages** | Ajoute des numéros de page à l'endroit choisi. |
-| **Filigrane** | Écrit « CONFIDENTIEL » ou un autre texte sur un PDF ou sur une photo (JPG, PNG). |
+| **Fusionner PDF** | Combinez plusieurs PDF et placez chaque page où vous voulez. |
+| **Diviser PDF** | Séparez un PDF en plusieurs fichiers, par plages ou page par page. |
+| **Organiser les pages** | Réordonnez, supprimez, dupliquez ou tournez les pages, en miniatures. |
+| **Extraire des pages** | Gardez seulement certaines pages dans un nouveau PDF. |
+| **Supprimer les pages blanches** | Repérez et retirez les pages vides d’un scan recto verso. |
+| **Pivoter PDF** | Tournez toutes les pages ou seulement celles à l’envers. |
+
+### Convertir
+
+| Outil | Ce qu'il fait |
+| --- | --- |
+| **PDF en Word** | Transformez un PDF en document Word modifiable, avec la même mise en page. |
+| **Images en PDF** | Réunissez vos photos JPG ou PNG dans un seul PDF. |
+| **PDF en images** | Transformez chaque page en image JPG ou PNG. |
+| **PDF en texte** | Récupérez tout le texte d’un PDF pour le copier-coller. |
+
+### Modifier
+
+| Outil | Ce qu'il fait |
+| --- | --- |
+| **Compresser PDF** | Réduisez le poids de votre PDF pour l’envoyer plus facilement. |
+| **Numéroter les pages** | Ajoutez des numéros de page où vous voulez. |
+| **Filigrane** | Écrivez « CONFIDENTIEL » ou un autre texte sur un PDF ou une photo. |
+| **En-tête et pied de page** | Ajoutez « Confidentiel », la date ou le numéro de page en haut ou en bas de chaque page. |
+| **Figer un formulaire rempli** | Figez les champs remplis pour qu’on ne puisse plus les modifier. |
+
+### Images
+
+| Outil | Ce qu'il fait |
+| --- | --- |
+| **Photos d’identité** | Recadrez en rond, en carré ou au format identité, floutez le fond et allégez vos photos. |
+| **Nettoyer les photos** | Retirez le lieu GPS, l’appareil et la date cachés dans une photo. |
+
+### Fichiers et sécurité
+
+| Outil | Ce qu'il fait |
+| --- | --- |
+| **Verrouiller un fichier** | Protégez par mot de passe n’importe quel fichier : Excel de paie, export, archive. |
+| **Effacer les infos cachées** | Effacez l’auteur, le logiciel et l’historique cachés dans un PDF. |
+| **Créer ou ouvrir un ZIP** | Regroupez plusieurs fichiers en une pièce jointe, ou ouvrez un ZIP reçu. |
+| **QR code** | Un QR code vers un lien, le Wi-Fi ou le contact RH, à imprimer en affiche. |
 
 ## Limites connues
 
 - PDF en Word : pas de reconnaissance de caractères (OCR) pour les documents scannés, qui restent des images.
 - Les PDF déjà protégés par un mot de passe ne peuvent pas être modifiés.
+- La connexion à Gmail et Outlook sera activée dans une prochaine mise à jour (les boutons affichent « bientôt disponible » en attendant).
+- Les modèles et les calculs d'échéances suivent le Code du travail : vérifiez toujours votre convention collective.
 - Application disponible pour Windows uniquement pour le moment.
 
 ---
@@ -78,7 +144,8 @@ Le cœur de l'application est une application web (Vite + React + TypeScript) em
 [Tauri](https://tauri.app). Tous les traitements PDF sont faits en JavaScript dans l'application, avec
 [pdf-lib](https://pdf-lib.js.org), [pdf.js](https://mozilla.github.io/pdf.js/), [docx](https://docx.js.org),
 [JSZip](https://stuk.github.io/jszip/), [dnd-kit](https://dndkit.com) et
-[@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) (chiffrement).
+[@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) (chiffrement) et
+[MediaPipe](https://ai.google.dev/edge/mediapipe) (détourage des photos, modèle inclus dans l'application).
 
 ```bash
 npm install
@@ -90,11 +157,14 @@ npm run app:build  # produit l'installateur
 
 ```
 src/
-  App.tsx        accueil, menus et routes (#/fusionner, #/signer, #/caviarder…)
+  App.tsx        accueil, barre latérale, recherche (Ctrl+K) et routes (#/fusionner, #/agenda…)
+  registry.tsx   liste des outils et des catégories
   tools/         un composant par outil
+  templates/     les 44 modèles RH (textes, champs, export PDF et Word)
   components/    éléments partagés (zone de dépôt, miniatures, icônes…)
   lib/           traitements PDF (fusion, caviardage, signature, chiffrement…)
-src-tauri/       application Windows (Tauri) : fenêtre, enregistrement des fichiers, mises à jour
+src-tauri/       application Windows (Tauri) : fenêtre, enregistrement des fichiers, mises à jour,
+                 connexion à l'agenda Google ou Outlook (calendar.rs)
 ```
 
 **Publier une nouvelle version** : onglet **Actions → Publier une version → Run workflow**, avec un numéro plus grand
@@ -102,3 +172,7 @@ que le précédent (ex. `0.6.0`). Le workflow construit l'installateur, le signe
 applications installées la proposent à leur prochain lancement. La clé de signature des mises à jour est rangée dans
 le secret `TAURI_SIGNING_PRIVATE_KEY` du dépôt (la clé publique est dans `src-tauri/tauri.conf.json`) : ne la perdez
 pas, sinon les applications installées ne pourront plus se mettre à jour.
+
+**Connexion à l'agenda** : l'application a besoin d'identifiants OAuth fournis au moment de la compilation, rangés
+dans les paramètres du dépôt : variables `GOOGLE_CLIENT_ID` et `MS_CLIENT_ID`, secret `GOOGLE_CLIENT_SECRET`. Sans
+eux, les boutons Gmail et Outlook affichent « bientôt disponible » et le reste de l'agenda fonctionne normalement.
