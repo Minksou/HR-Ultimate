@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ToolShell } from '../components/ToolShell';
 import { baseName } from '../lib/files';
 import { tr } from '../lib/i18n';
+import { generatePassword } from '../lib/password';
 
 export function ProtectTool() {
   const [pw, setPw] = useState('');
@@ -29,7 +30,10 @@ export function ProtectTool() {
               <input type={show ? 'text' : 'password'} value={pw2} autoComplete="new-password" onChange={(e) => setPw2(e.target.value)} />
             </label>
           </div>
-          <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> {tr('Afficher le mot de passe', 'Show password')}</label>
+          <div className="row">
+            <label className="check grow"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> {tr('Afficher le mot de passe', 'Show password')}</label>
+            <button className="btn" type="button" onClick={() => { const p = generatePassword(); setPw(p); setPw2(p); setShow(true); }}>{tr('Générer un mot de passe', 'Generate a password')}</button>
+          </div>
           {mismatch && <p className="error">{tr('Les deux mots de passe ne sont pas identiques.', 'The two passwords do not match.')}</p>}
           {pw.length > 0 && pw.length < 6 && <p className="muted small">{tr('Conseil : au moins 6 caractères.', 'Tip: at least 6 characters.')}</p>}
           <div className="field">

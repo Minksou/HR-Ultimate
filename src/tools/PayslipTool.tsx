@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dropzone } from '../components/Dropzone';
-import { LockIcon, PayslipIcon } from '../components/Icons';
+import { LockIcon } from '../components/Icons';
 import { baseName, downloadZip, formatSize } from '../lib/files';
 import { tr } from '../lib/i18n';
 import { renderPage, type PdfDoc } from '../lib/pdfjs';
@@ -143,7 +143,6 @@ export function PayslipTool() {
   if (!file || !preview) {
     return (
       <section className="tool">
-        <span className="tool-badge"><PayslipIcon size={18} /> {tr('Espace RH', 'HR space')}</span>
         <h1>{tr('Bulletins de paie par salarié', 'Payslips per employee')}</h1>
         <p className="lead">
           {tr(
@@ -153,7 +152,7 @@ export function PayslipTool() {
         </p>
         <Dropzone onFiles={load} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 {tr('Les bulletins restent sur votre ordinateur : rien n’est envoyé sur internet.', 'Payslips stay on your computer: nothing is sent over the internet.')}</p>
+        <p className="privacy"><span className="dot" /> {tr('Les bulletins restent sur votre ordinateur : rien n’est envoyé sur internet.', 'Payslips stay on your computer: nothing is sent over the internet.')}</p>
       </section>
     );
   }

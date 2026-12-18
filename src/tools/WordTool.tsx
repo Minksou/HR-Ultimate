@@ -119,7 +119,7 @@ export function WordTool() {
         </div>
       )}
 
-      <p className="privacy">🔒 {tr("La conversion se fait sur votre appareil : votre PDF n'est envoyé nulle part.", 'The conversion happens on your device: your PDF is never sent anywhere.')}</p>
+      <p className="privacy"><span className="dot" /> {tr("La conversion se fait sur votre appareil : votre PDF n'est envoyé nulle part.", 'The conversion happens on your device: your PDF is never sent anywhere.')}</p>
       <details className="note">
         <summary>{tr('Bon à savoir', 'Good to know')}</summary>
         <p>

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Dropzone } from '../components/Dropzone';
-import { MaskIcon } from '../components/Icons';
 import { baseName, downloadBlob } from '../lib/files';
 import { tr } from '../lib/i18n';
 import { openPdf, renderPage, type PdfDoc } from '../lib/pdfjs';
@@ -154,7 +153,6 @@ export function RedactTool() {
   if (!file || !doc) {
     return (
       <section className="tool">
-        <span className="tool-badge"><MaskIcon size={18} /> {tr('Espace RH', 'HR space')}</span>
         <h1>{tr('Caviarder un document', 'Redact a document')}</h1>
         <p className="lead">
           {tr(
@@ -164,7 +162,7 @@ export function RedactTool() {
         </p>
         <Dropzone onFiles={load} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 {tr('Tout se fait sur votre ordinateur : le document n’est envoyé nulle part.', 'Everything happens on your computer: the document is never sent anywhere.')}</p>
+        <p className="privacy"><span className="dot" /> {tr('Tout se fait sur votre ordinateur : le document n’est envoyé nulle part.', 'Everything happens on your computer: the document is never sent anywhere.')}</p>
       </section>
     );
   }

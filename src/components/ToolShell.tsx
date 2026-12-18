@@ -96,7 +96,7 @@ export function ToolShell({ title, lead, actionLabel, busyLabel, options, run, n
           </button>
         </div>
       )}
-      <p className="privacy">🔒 {tr("Tout se fait sur votre appareil : votre fichier n'est envoyé nulle part.", 'Everything happens on your device: your file is never sent anywhere.')}</p>
+      <p className="privacy"><span className="dot" /> {tr("Tout se fait sur votre appareil : votre fichier n'est envoyé nulle part.", 'Everything happens on your device: your file is never sent anywhere.')}</p>
       {note && (
         <details className="note">
           <summary>{tr('Bon à savoir', 'Good to know')}</summary>

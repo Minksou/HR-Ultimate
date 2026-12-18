@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { takePendingFiles } from '../lib/prefs';
 import { isImage, isPdf } from '../lib/files';
 import { tr } from '../lib/i18n';
 
@@ -19,7 +20,7 @@ export function Dropzone({ multiple, onFiles, label, compact, kind = 'pdf' }: Pr
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handle = (list: FileList | null) => {
+  const handle = (list: FileList | File[] | null) => {
     if (!list) return;
     const all = Array.from(list);
     const pdfs = all.filter(kind === 'image' ? isImage : kind === 'both' ? (f) => isPdf(f) || isImage(f) : isPdf);
@@ -31,6 +32,14 @@ export function Dropzone({ multiple, onFiles, label, compact, kind = 'pdf' }: Pr
     setError(pdfs.length < all.length ? wrong : null);
     if (pdfs.length) onFiles(multiple ? pdfs : pdfs.slice(0, 1));
   };
+
+  // Fichier déposé sur l'accueil : on le reprend directement
+  useEffect(() => {
+    if (compact) return;
+    const f = takePendingFiles();
+    if (f.length) handle(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (compact) {
     return (
