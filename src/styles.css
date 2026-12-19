@@ -631,3 +631,4 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .ag-times { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .ok-text { color: #1f8a4c; margin: .25rem 0 0; }
 .ag-desc { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-guests { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0; }

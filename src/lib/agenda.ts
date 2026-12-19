@@ -50,6 +50,8 @@ export interface CalItem {
   templates?: { label: string; path: string }[];
   employeeId?: string;
   urgent?: boolean;
+  meetLink?: string;
+  attendees?: string[];
 }
 
 /* ───────────── Dates ───────────── */
@@ -251,7 +253,7 @@ export interface ProviderStatus {
   account?: string | null;
 }
 
-interface RawEvent { id: string; provider: 'google' | 'outlook'; title: string; start: string; end: string; all_day: boolean; location?: string | null; description?: string | null }
+interface RawEvent { id: string; provider: 'google' | 'outlook'; title: string; start: string; end: string; all_day: boolean; location?: string | null; description?: string | null; meet_link?: string | null; attendees?: string[] }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>) {
   const { invoke: inv } = await import('@tauri-apps/api/core');
@@ -271,7 +273,7 @@ export const disconnectProvider = (provider: 'google' | 'outlook') => invoke<voi
 export type Provider = 'google' | 'outlook';
 
 /** Ajoute un rendez-vous dans Google Agenda ou Outlook. `time`/`endTime` vides = journée entière. */
-export async function createRemoteEvent(provider: Provider, e: { title: string; date: string; time?: string; endTime?: string; location?: string; note?: string }) {
+export async function createRemoteEvent(provider: Provider, e: { title: string; date: string; time?: string; endTime?: string; location?: string; note?: string; attendees?: string[]; meet?: boolean; reminderMin?: number | null; busy?: boolean }) {
   const allDay = !e.time;
   let start: string;
   let end: string;
@@ -289,8 +291,12 @@ export async function createRemoteEvent(provider: Provider, e: { title: string; 
     end = `${e.date}T${endTime}:00`;
   }
   const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
-  return invoke<string>('calendar_create', { provider, event: { title: e.title, start, end, all_day: allDay, time_zone, location: e.location || null, note: e.note || null } });
+  return invoke<string>('calendar_create', { provider, event: { title: e.title, start, end, all_day: allDay, time_zone, location: e.location || null, note: e.note || null, attendees: e.attendees ?? [], meet: !!e.meet, reminder_min: e.reminderMin ?? null, busy: e.busy ?? true } });
 }
+
+export const openMeetLink = (url: string) => invoke<void>('calendar_open_link', { url });
+
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 
 /** Supprime un rendez-vous de Google Agenda ou Outlook (identifiant `google-…` ou `outlook-…`). */
 export function deleteRemoteEvent(item: CalItem) {
@@ -328,6 +334,8 @@ export async function fetchEvents(provider: 'google' | 'outlook', from: Date, to
     allDay: r.all_day,
     location: r.location ?? undefined,
     detail: r.description ? htmlToText(r.description) : undefined,
+    meetLink: r.meet_link ?? undefined,
+    attendees: r.attendees?.length ? r.attendees : undefined,
   }));
 }
 

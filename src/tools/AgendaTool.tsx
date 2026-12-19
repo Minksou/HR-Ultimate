@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { downloadBlob } from '../lib/files';
 import { tr } from '../lib/i18n';
 import {
-  addDays, addMonths, allDeadlines, canConnect, connectProvider, createRemoteEvent, deleteRemoteEvent, demoEvents, disconnectProvider, fetchEvents, iso, loadEmployees,
+  addDays, addMonths, allDeadlines, canConnect, connectProvider, createRemoteEvent, deleteRemoteEvent, demoEvents, isEmail, openMeetLink, disconnectProvider, fetchEvents, iso, loadEmployees,
   loadRhEvents, longDate, monthTitle, newId, parseIso, providerStatus, remoteError, rhItems, saveEmployees, saveRhEvents, toIcs, today,
   type CalItem, type Employee, type Provider, type ProviderStatus, type RhEvent, type Source,
 } from '../lib/agenda';
@@ -69,6 +69,8 @@ function ItemDetail({ it, employees, onClose, onDelete, deleteLabel }: { it: Cal
       <h3>{it.title}</h3>
       <p className="muted">{longDate(it.start)}{!it.allDay && ` · ${hm(it.start)}${it.end ? ` – ${hm(it.end)}` : ''}`}</p>
       {it.location && <p>📍 {it.location}</p>}
+      {it.meetLink && <button type="button" className="btn btn-primary btn-block" onClick={() => openMeetLink(it.meetLink!)}>{it.meetLink.includes('teams') ? tr('Rejoindre la réunion Teams', 'Join Teams meeting') : tr('Rejoindre avec Google Meet', 'Join with Google Meet')}</button>}
+      {it.attendees?.length ? <p className="small"><span className="muted">{tr('Invités :', 'Guests:')}</span> {it.attendees.join(', ')}</p> : null}
       {it.detail && <p className="ag-desc">{it.detail}</p>}
       {it.templates?.length ? (
         <div className="ag-tpls">
@@ -153,11 +155,18 @@ export function AgendaTool() {
   };
 
   // Nouveau rendez-vous RH (gardé sur cet ordinateur)
-  const [draft, setDraft] = useState<RhEvent & { endTime?: string; location?: string; description?: string }>({ id: '', title: '', date: iso(today()), time: '' });
+  const [draft, setDraft] = useState<RhEvent & { endTime?: string; location?: string; description?: string; guests?: string[]; meet?: boolean; reminder?: string; busy?: boolean }>({ id: '', title: '', date: iso(today()), time: '' });
   const connectedProviders = status.filter((x) => x.connected).map((x) => x.provider);
   const [target, setTarget] = useState<Provider | 'local' | ''>('');
   const dest: Provider | 'local' = target && (target === 'local' || connectedProviders.includes(target)) ? target : (connectedProviders[0] ?? 'local');
   const [adding, setAdding] = useState(false);
+  const [guestInput, setGuestInput] = useState('');
+  const addGuest = () => {
+    const parts = guestInput.split(/[,;\s]+/).filter(Boolean);
+    const ok = parts.filter(isEmail);
+    if (ok.length) setDraft((d) => ({ ...d, guests: [...new Set([...(d.guests ?? []), ...ok])] }));
+    setGuestInput(parts.filter((x) => !isEmail(x)).join(' '));
+  };
   const [added, setAdded] = useState<string | null>(null);
   const addRh = async () => {
     if (!draft.title.trim() || !draft.date) return;
@@ -168,7 +177,8 @@ export function AgendaTool() {
       setAdding(true);
       setError(null);
       try {
-        await createRemoteEvent(dest, { title: draft.title.trim(), date: draft.date, time: draft.time || undefined, endTime: draft.endTime || undefined, location: draft.location, note: draft.description });
+        await createRemoteEvent(dest, { title: draft.title.trim(), date: draft.date, time: draft.time || undefined, endTime: draft.endTime || undefined, location: draft.location, note: draft.description, attendees: [...(draft.guests ?? []), ...(isEmail(guestInput) ? [guestInput.trim()] : [])], meet: draft.meet, reminderMin: draft.reminder === 'aucun' ? null : Number(draft.reminder ?? 30), busy: draft.busy ?? true });
+        setGuestInput('');
         setAdded(dest === 'google' ? tr('Ajouté à Google Agenda.', 'Added to Google Calendar.') : tr('Ajouté à Outlook.', 'Added to Outlook.'));
         setReload((n) => n + 1);
       } catch (e) {
@@ -178,7 +188,7 @@ export function AgendaTool() {
         setAdding(false);
       }
     }
-    setDraft({ id: '', title: '', date: draft.date, time: '' });
+    setDraft({ id: '', title: '', date: draft.date, time: '', reminder: draft.reminder, busy: draft.busy });
   };
   const deleteItem = (it: CalItem) => {
     if (it.source === 'rh') return () => { saveRhEvents(rh.filter((r) => `rh-${r.id}` !== it.id)); setSel(null); };
@@ -298,6 +308,45 @@ export function AgendaTool() {
                   {dest !== 'local' && <label className="field">{tr('Fin', 'End')}<input type="time" value={draft.endTime ?? ''} disabled={!draft.time} onChange={(e) => setDraft({ ...draft, endTime: e.target.value })} /></label>}
                 </div>
                 {dest !== 'local' && <label className="field">{tr('Lieu (facultatif)', 'Location (optional)')}<input value={draft.location ?? ''} placeholder={tr('Salle de réunion, visio…', 'Room, video call…')} onChange={(e) => setDraft({ ...draft, location: e.target.value })} /></label>}
+                {dest !== 'local' && (
+                  <div className="field">
+                    <span>{tr('Invités (facultatif)', 'Guests (optional)')}</span>
+                    {draft.guests?.length ? (
+                      <div className="ag-guests">
+                        {draft.guests.map((g) => <span key={g} className="chip-tool">{g} <button type="button" className="linklike" aria-label={tr('Retirer', 'Remove')} onClick={() => setDraft({ ...draft, guests: draft.guests!.filter((x) => x !== g) })}>×</button></span>)}
+                      </div>
+                    ) : null}
+                    <input type="email" value={guestInput} placeholder={tr('adresse@exemple.fr puis Entrée', 'email then Enter')}
+                      onChange={(e) => setGuestInput(e.target.value)} onBlur={addGuest}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === ';') { e.preventDefault(); addGuest(); } }} />
+                    {(draft.guests?.length ?? 0) > 0 && <span className="muted small">{tr('Ils recevront une invitation par e-mail.', 'They will get an email invitation.')}</span>}
+                  </div>
+                )}
+                {dest !== 'local' && (
+                  <label className="check">
+                    <input type="checkbox" checked={!!draft.meet} disabled={!draft.time} onChange={(e) => setDraft({ ...draft, meet: e.target.checked })} />
+                    {dest === 'google' ? tr('Ajouter une visio Google Meet', 'Add Google Meet') : tr('Ajouter une réunion Teams', 'Add a Teams meeting')}
+                  </label>
+                )}
+                {dest !== 'local' && (
+                  <div className="ag-times">
+                    <label className="field">{tr('Rappel', 'Reminder')}
+                      <select value={draft.reminder ?? '30'} onChange={(e) => setDraft({ ...draft, reminder: e.target.value })}>
+                        <option value="aucun">{tr('Aucun', 'None')}</option>
+                        <option value="10">{tr('10 minutes avant', '10 min before')}</option>
+                        <option value="30">{tr('30 minutes avant', '30 min before')}</option>
+                        <option value="60">{tr('1 heure avant', '1 hour before')}</option>
+                        <option value="1440">{tr('1 jour avant', '1 day before')}</option>
+                      </select>
+                    </label>
+                    <label className="field">{tr('Afficher comme', 'Show as')}
+                      <select value={draft.busy === false ? 'libre' : 'occupe'} onChange={(e) => setDraft({ ...draft, busy: e.target.value === 'occupe' })}>
+                        <option value="occupe">{tr('Occupé', 'Busy')}</option>
+                        <option value="libre">{tr('Disponible', 'Free')}</option>
+                      </select>
+                    </label>
+                  </div>
+                )}
                 {dest !== 'local' && <label className="field">{tr('Description (facultatif)', 'Description (optional)')}<textarea rows={3} value={draft.description ?? ''} placeholder={tr('Ordre du jour, documents à apporter…', 'Agenda, documents to bring…')} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>}
                 {connectedProviders.length > 0 && (
                   <label className="field">{tr('Ajouter dans', 'Add to')}
