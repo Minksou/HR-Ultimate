@@ -268,6 +268,44 @@ export async function providerStatus(): Promise<ProviderStatus[]> {
 export const connectProvider = (provider: 'google' | 'outlook') => invoke<ProviderStatus>('calendar_connect', { provider });
 export const disconnectProvider = (provider: 'google' | 'outlook') => invoke<void>('calendar_disconnect', { provider });
 
+export type Provider = 'google' | 'outlook';
+
+/** Ajoute un rendez-vous dans Google Agenda ou Outlook. `time`/`endTime` vides = journée entière. */
+export async function createRemoteEvent(provider: Provider, e: { title: string; date: string; time?: string; endTime?: string; location?: string; note?: string }) {
+  const allDay = !e.time;
+  let start: string;
+  let end: string;
+  if (allDay) {
+    start = e.date;
+    end = iso(addDays(parseIso(e.date)!, 1));
+  } else {
+    start = `${e.date}T${e.time}:00`;
+    let endTime = e.endTime && e.endTime > e.time! ? e.endTime : '';
+    if (!endTime) {
+      // Une heure par défaut (sans dépasser minuit)
+      const [h, m] = e.time!.split(':').map(Number);
+      endTime = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+    end = `${e.date}T${endTime}:00`;
+  }
+  const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
+  return invoke<string>('calendar_create', { provider, event: { title: e.title, start, end, all_day: allDay, time_zone, location: e.location || null, note: e.note || null } });
+}
+
+/** Supprime un rendez-vous de Google Agenda ou Outlook (identifiant `google-…` ou `outlook-…`). */
+export function deleteRemoteEvent(item: CalItem) {
+  const provider = item.source as Provider;
+  return invoke<void>('calendar_delete', { provider, id: item.id.slice(provider.length + 1) });
+}
+
+/** Message clair pour les erreurs d'ajout ou de suppression. */
+export function remoteError(provider: Provider, e: unknown) {
+  const name = provider === 'google' ? 'Gmail' : 'Outlook';
+  const msg = String(e);
+  if (msg === 'droits') return `${name} : la connexion actuelle ne permet que la lecture. Cliquez sur « Déconnecter » puis reconnectez ${name} pour autoriser l'ajout et la suppression.`;
+  return `${name} : ${msg}`;
+}
+
 function toLocal(s: string, allDay: boolean): Date {
   return allDay ? parseIso(s)! : new Date(s);
 }

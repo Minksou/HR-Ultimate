@@ -1,4 +1,5 @@
-//! Lecture de l'agenda Google ou Outlook, en lecture seule.
+//! Agenda Google ou Outlook : lecture des rendez-vous, ajout et suppression
+//! de ceux créés depuis l'application.
 //!
 //! Tout se passe entre cet ordinateur et Google / Microsoft : pas de serveur
 //! intermédiaire. La connexion suit le parcours recommandé pour les logiciels
@@ -8,7 +9,7 @@
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -26,8 +27,8 @@ const GOOGLE_CLIENT_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
 const GOOGLE_CLIENT_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
 const MS_CLIENT_ID: Option<&str> = option_env!("MS_CLIENT_ID");
 
-const GOOGLE_SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.readonly";
-const MS_SCOPES: &str = "offline_access User.Read Calendars.Read";
+const GOOGLE_SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.events";
+const MS_SCOPES: &str = "offline_access User.Read Calendars.ReadWrite";
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Provider {
@@ -462,4 +463,125 @@ pub async fn calendar_events(provider: String, from: String, to: String, state: 
         }
         other => other,
     }
+}
+
+// ───────────── Ajout et suppression ─────────────
+
+/// Requête avec corps JSON (POST) ou sans (DELETE).
+fn send_json(method: &str, url: &str, token: &str, body: Option<Value>) -> Result<Value, String> {
+    let req = agent().request(method, url).set("Authorization", &format!("Bearer {token}"));
+    let res = match body {
+        Some(b) => req.send_json(b),
+        None => req.call(),
+    };
+    match res {
+        Ok(r) => {
+            let text = r.into_string().unwrap_or_default();
+            Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+        }
+        Err(ureq::Error::Status(401, _)) => Err("401".into()),
+        // Déjà supprimé de l'autre côté : rien à faire
+        Err(ureq::Error::Status(404 | 410, _)) if method == "DELETE" => Ok(Value::Null),
+        Err(ureq::Error::Status(403, r)) => {
+            let b = r.into_string().unwrap_or_default();
+            if b.contains("insufficient") || b.contains("INSUFFICIENT") || b.contains("ErrorAccessDenied") {
+                Err("droits".into())
+            } else {
+                Err(format!("refus du service (403) : {b}"))
+            }
+        }
+        Err(ureq::Error::Status(code, r)) => Err(format!("refus du service ({code}) : {}", r.into_string().unwrap_or_default())),
+        Err(e) => Err(format!("pas de connexion internet ? {e}")),
+    }
+}
+
+/// Exécute `f` avec un jeton valable ; s'il a expiré entre-temps, en redemande un et réessaie une fois.
+async fn with_token<T, F>(p: Provider, state: &CalendarState, f: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: Fn(String) -> Result<T, String> + Send + Clone + 'static,
+{
+    let token = access_token(p, state)?;
+    let g = f.clone();
+    let first = tauri::async_runtime::spawn_blocking(move || g(token)).await.map_err(|e| e.to_string())?;
+    match first {
+        Err(e) if e == "401" => {
+            state.0.lock().unwrap().remove(&p);
+            let token = access_token(p, state)?;
+            tauri::async_runtime::spawn_blocking(move || f(token))
+                .await
+                .map_err(|e| e.to_string())?
+                .map_err(|e| if e == "401" { "reconnexion nécessaire".into() } else { e })
+        }
+        other => other,
+    }
+}
+
+#[derive(Deserialize, Clone)]
+pub struct NewEvent {
+    title: String,
+    /// Journée entière : « 2027-01-05 » ; sinon heure locale « 2027-01-05T14:30:00 ».
+    start: String,
+    /// Journée entière : lendemain du dernier jour (exclu).
+    end: String,
+    all_day: bool,
+    /// Fuseau horaire IANA de l'ordinateur (« Europe/Paris »).
+    time_zone: String,
+    location: Option<String>,
+    note: Option<String>,
+}
+
+fn create_blocking(p: Provider, token: &str, e: &NewEvent) -> Result<String, String> {
+    let json = match p {
+        Provider::Google => {
+            let when = |v: &str| {
+                if e.all_day {
+                    serde_json::json!({ "date": v })
+                } else {
+                    serde_json::json!({ "dateTime": v, "timeZone": e.time_zone })
+                }
+            };
+            let mut body = serde_json::json!({ "summary": e.title, "start": when(&e.start), "end": when(&e.end) });
+            if let Some(l) = e.location.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["location"] = l.into();
+            }
+            if let Some(n) = e.note.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["description"] = n.into();
+            }
+            send_json("POST", "https://www.googleapis.com/calendar/v3/calendars/primary/events", token, Some(body))?
+        }
+        Provider::Outlook => {
+            let when = |v: &str| {
+                let dt = if e.all_day { format!("{v}T00:00:00") } else { v.to_string() };
+                serde_json::json!({ "dateTime": dt, "timeZone": e.time_zone })
+            };
+            let mut body = serde_json::json!({ "subject": e.title, "start": when(&e.start), "end": when(&e.end), "isAllDay": e.all_day });
+            if let Some(l) = e.location.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["location"] = serde_json::json!({ "displayName": l });
+            }
+            if let Some(n) = e.note.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["body"] = serde_json::json!({ "contentType": "text", "content": n });
+            }
+            send_json("POST", "https://graph.microsoft.com/v1.0/me/events", token, Some(body))?
+        }
+    };
+    Ok(json["id"].as_str().unwrap_or("").to_string())
+}
+
+/// Ajoute un rendez-vous dans l'agenda Google ou Outlook ; renvoie son identifiant.
+#[tauri::command]
+pub async fn calendar_create(provider: String, event: NewEvent, state: State<'_, CalendarState>) -> Result<String, String> {
+    let p = Provider::parse(&provider)?;
+    with_token(p, &state, move |tk| create_blocking(p, &tk, &event)).await
+}
+
+/// Supprime un rendez-vous de l'agenda Google ou Outlook.
+#[tauri::command]
+pub async fn calendar_delete(provider: String, id: String, state: State<'_, CalendarState>) -> Result<(), String> {
+    let p = Provider::parse(&provider)?;
+    let url = match p {
+        Provider::Google => format!("https://www.googleapis.com/calendar/v3/calendars/primary/events/{}", encode(&id)),
+        Provider::Outlook => format!("https://graph.microsoft.com/v1.0/me/events/{}", encode(&id)),
+    };
+    with_token(p, &state, move |tk| send_json("DELETE", &url, &tk, None).map(|_| ())).await
 }
