@@ -118,7 +118,10 @@ pub fn run() {
             calendar::calendar_connect,
             calendar::calendar_status,
             calendar::calendar_disconnect,
-            calendar::calendar_events
+            calendar::calendar_events,
+            calendar::calendar_create,
+            calendar::calendar_delete,
+            calendar::calendar_open_link
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement d'HR Ultimate");

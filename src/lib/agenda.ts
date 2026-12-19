@@ -50,6 +50,8 @@ export interface CalItem {
   templates?: { label: string; path: string }[];
   employeeId?: string;
   urgent?: boolean;
+  meetLink?: string;
+  attendees?: string[];
 }
 
 /* ───────────── Dates ───────────── */
@@ -251,7 +253,7 @@ export interface ProviderStatus {
   account?: string | null;
 }
 
-interface RawEvent { id: string; provider: 'google' | 'outlook'; title: string; start: string; end: string; all_day: boolean; location?: string | null }
+interface RawEvent { id: string; provider: 'google' | 'outlook'; title: string; start: string; end: string; all_day: boolean; location?: string | null; description?: string | null; meet_link?: string | null; attendees?: string[] }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>) {
   const { invoke: inv } = await import('@tauri-apps/api/core');
@@ -268,6 +270,55 @@ export async function providerStatus(): Promise<ProviderStatus[]> {
 export const connectProvider = (provider: 'google' | 'outlook') => invoke<ProviderStatus>('calendar_connect', { provider });
 export const disconnectProvider = (provider: 'google' | 'outlook') => invoke<void>('calendar_disconnect', { provider });
 
+export type Provider = 'google' | 'outlook';
+
+/** Ajoute un rendez-vous dans Google Agenda ou Outlook. `time`/`endTime` vides = journée entière. */
+export async function createRemoteEvent(provider: Provider, e: { title: string; date: string; time?: string; endTime?: string; location?: string; note?: string; attendees?: string[]; meet?: boolean; reminderMin?: number | null; busy?: boolean }) {
+  const allDay = !e.time;
+  let start: string;
+  let end: string;
+  if (allDay) {
+    start = e.date;
+    end = iso(addDays(parseIso(e.date)!, 1));
+  } else {
+    start = `${e.date}T${e.time}:00`;
+    let endTime = e.endTime && e.endTime > e.time! ? e.endTime : '';
+    if (!endTime) {
+      // Une heure par défaut (sans dépasser minuit)
+      const [h, m] = e.time!.split(':').map(Number);
+      endTime = h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+    end = `${e.date}T${endTime}:00`;
+  }
+  const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
+  return invoke<string>('calendar_create', { provider, event: { title: e.title, start, end, all_day: allDay, time_zone, location: e.location || null, note: e.note || null, attendees: e.attendees ?? [], meet: !!e.meet, reminder_min: e.reminderMin ?? null, busy: e.busy ?? true } });
+}
+
+export const openMeetLink = (url: string) => invoke<void>('calendar_open_link', { url });
+
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+
+/** Supprime un rendez-vous de Google Agenda ou Outlook (identifiant `google-…` ou `outlook-…`). */
+export function deleteRemoteEvent(item: CalItem) {
+  const provider = item.source as Provider;
+  return invoke<void>('calendar_delete', { provider, id: item.id.slice(provider.length + 1) });
+}
+
+/** Message clair pour les erreurs d'ajout ou de suppression. */
+export function remoteError(provider: Provider, e: unknown) {
+  const name = provider === 'google' ? 'Gmail' : 'Outlook';
+  const msg = String(e);
+  if (msg === 'droits') return `${name} : la connexion actuelle ne permet que la lecture. Cliquez sur « Déconnecter » puis reconnectez ${name} pour autoriser l'ajout et la suppression.`;
+  return `${name} : ${msg}`;
+}
+
+/** Google renvoie parfois la description en HTML simple (<br>, liens) : on garde le texte. */
+function htmlToText(s: string) {
+  if (!/<[a-z][^>]*>/i.test(s)) return s.trim();
+  const doc = new DOMParser().parseFromString(s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n'), 'text/html');
+  return (doc.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function toLocal(s: string, allDay: boolean): Date {
   return allDay ? parseIso(s)! : new Date(s);
 }
@@ -282,6 +333,9 @@ export async function fetchEvents(provider: 'google' | 'outlook', from: Date, to
     end: r.end ? toLocal(r.end, r.all_day) : undefined,
     allDay: r.all_day,
     location: r.location ?? undefined,
+    detail: r.description ? htmlToText(r.description) : undefined,
+    meetLink: r.meet_link ?? undefined,
+    attendees: r.attendees?.length ? r.attendees : undefined,
   }));
 }
 

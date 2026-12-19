@@ -314,7 +314,7 @@ main { flex: 1; }
 .group-actions { display: flex; }
 .row { display: flex; gap: .5rem; flex-wrap: wrap; }
 .field { display: flex; flex-direction: column; gap: .35rem; font-size: .9rem; font-weight: 600; text-align: left; }
-.field input { font: inherit; font-weight: 400; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; }
+.field input, .field select, .field textarea { font: inherit; font-weight: 400; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; }
 .field input:focus { outline: 2px solid color-mix(in srgb, var(--red) 40%, transparent); border-color: var(--red); }
 .input-suffix { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .input-suffix input { border: none; border-radius: 0; }
@@ -624,3 +624,11 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .ag-emp:hover { border-color: var(--ink); }
 .empty-box { border: 1.5px dashed var(--line-mid); border-radius: 12px; padding: 1.5rem; text-align: center; margin: 1rem 0; }
 @media (max-width: 700px) { .ag-cell { min-height: 70px; } .ag-item { font-size: .64rem; } }
+
+/* Agenda : ajout et suppression dans Google / Outlook */
+.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.ag-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
+.ag-times { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.ok-text { color: #1f8a4c; margin: .25rem 0 0; }
+.ag-desc { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-guests { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0; }

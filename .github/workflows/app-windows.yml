@@ -6,6 +6,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Numéro de version de l’installateur de test (ex. 0.6.4)'
+        required: false
+        default: '0.1.0'
 
 jobs:
   windows:
@@ -22,13 +27,15 @@ jobs:
           workspaces: src-tauri -> target
       - run: npm ci
       # Pas de fichiers de mise à jour ici : ils demandent la clé de signature
-      - run: npm run tauri -- build --config src-tauri/tauri.ci.conf.json
+      - run: npm run tauri -- build --config src-tauri/tauri.ci.conf.json --config "{\"version\":\"$TEST_VERSION\"}"
+        shell: bash
         env:
+          TEST_VERSION: ${{ inputs.version || '0.1.0' }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID || secrets.MS_CLIENT_ID }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Ultimate-PDF-Windows
+          name: HR-Ultimate-Windows
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error

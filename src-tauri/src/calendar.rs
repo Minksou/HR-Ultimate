@@ -1,4 +1,5 @@
-//! Lecture de l'agenda Google ou Outlook, en lecture seule.
+//! Agenda Google ou Outlook : lecture des rendez-vous, ajout et suppression
+//! de ceux créés depuis l'application.
 //!
 //! Tout se passe entre cet ordinateur et Google / Microsoft : pas de serveur
 //! intermédiaire. La connexion suit le parcours recommandé pour les logiciels
@@ -8,7 +9,7 @@
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -26,8 +27,8 @@ const GOOGLE_CLIENT_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
 const GOOGLE_CLIENT_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
 const MS_CLIENT_ID: Option<&str> = option_env!("MS_CLIENT_ID");
 
-const GOOGLE_SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.readonly";
-const MS_SCOPES: &str = "offline_access User.Read Calendars.Read";
+const GOOGLE_SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.events";
+const MS_SCOPES: &str = "offline_access User.Read Calendars.ReadWrite";
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Provider {
@@ -92,6 +93,10 @@ pub struct Event {
     end: String,
     all_day: bool,
     location: Option<String>,
+    description: Option<String>,
+    /// Lien de visio (Google Meet ou Teams).
+    meet_link: Option<String>,
+    attendees: Vec<String>,
 }
 
 // ───────────── Coffre (Gestionnaire d'identification Windows) ─────────────
@@ -400,12 +405,15 @@ fn fetch_events(p: Provider, token: &str, from: &str, to: &str) -> Result<Vec<Ev
                     end: pick("end"),
                     all_day,
                     location: e["location"].as_str().map(str::to_string),
+                    description: e["description"].as_str().filter(|s| !s.trim().is_empty()).map(str::to_string),
+                    meet_link: e["hangoutLink"].as_str().map(str::to_string),
+                    attendees: e["attendees"].as_array().map(|a| a.iter().filter_map(|x| x["email"].as_str().map(str::to_string)).collect()).unwrap_or_default(),
                 });
             }
         }
         Provider::Outlook => {
             let mut url = Some(format!(
-                "https://graph.microsoft.com/v1.0/me/calendarView?startDateTime={}&endDateTime={}&$top=250&$select=id,subject,start,end,isAllDay,location,isCancelled&$orderby=start/dateTime",
+                "https://graph.microsoft.com/v1.0/me/calendarView?startDateTime={}&endDateTime={}&$top=250&$select=id,subject,start,end,isAllDay,location,isCancelled,bodyPreview,attendees,onlineMeeting&$orderby=start/dateTime",
                 encode(from), encode(to)
             ));
             let mut pages = 0;
@@ -433,6 +441,9 @@ fn fetch_events(p: Provider, token: &str, from: &str, to: &str) -> Result<Vec<Ev
                         end: pick("end"),
                         all_day,
                         location: e["location"]["displayName"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
+                        description: e["bodyPreview"].as_str().filter(|s| !s.trim().is_empty()).map(str::to_string),
+                        meet_link: e["onlineMeeting"]["joinUrl"].as_str().map(str::to_string),
+                        attendees: e["attendees"].as_array().map(|a| a.iter().filter_map(|x| x["emailAddress"]["address"].as_str().map(str::to_string)).collect()).unwrap_or_default(),
                     });
                 }
                 pages += 1;
@@ -462,4 +473,177 @@ pub async fn calendar_events(provider: String, from: String, to: String, state: 
         }
         other => other,
     }
+}
+
+// ───────────── Ajout et suppression ─────────────
+
+/// Requête avec corps JSON (POST) ou sans (DELETE).
+fn send_json(method: &str, url: &str, token: &str, body: Option<Value>) -> Result<Value, String> {
+    let req = agent().request(method, url).set("Authorization", &format!("Bearer {token}"));
+    let res = match body {
+        Some(b) => req.send_json(b),
+        None => req.call(),
+    };
+    match res {
+        Ok(r) => {
+            let text = r.into_string().unwrap_or_default();
+            Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+        }
+        Err(ureq::Error::Status(401, _)) => Err("401".into()),
+        // Déjà supprimé de l'autre côté : rien à faire
+        Err(ureq::Error::Status(404 | 410, _)) if method == "DELETE" => Ok(Value::Null),
+        Err(ureq::Error::Status(403, r)) => {
+            let b = r.into_string().unwrap_or_default();
+            if b.contains("insufficient") || b.contains("INSUFFICIENT") || b.contains("ErrorAccessDenied") {
+                Err("droits".into())
+            } else {
+                Err(format!("refus du service (403) : {b}"))
+            }
+        }
+        Err(ureq::Error::Status(code, r)) => Err(format!("refus du service ({code}) : {}", r.into_string().unwrap_or_default())),
+        Err(e) => Err(format!("pas de connexion internet ? {e}")),
+    }
+}
+
+/// Exécute `f` avec un jeton valable ; s'il a expiré entre-temps, en redemande un et réessaie une fois.
+async fn with_token<T, F>(p: Provider, state: &CalendarState, f: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: Fn(String) -> Result<T, String> + Send + Clone + 'static,
+{
+    let token = access_token(p, state)?;
+    let g = f.clone();
+    let first = tauri::async_runtime::spawn_blocking(move || g(token)).await.map_err(|e| e.to_string())?;
+    match first {
+        Err(e) if e == "401" => {
+            state.0.lock().unwrap().remove(&p);
+            let token = access_token(p, state)?;
+            tauri::async_runtime::spawn_blocking(move || f(token))
+                .await
+                .map_err(|e| e.to_string())?
+                .map_err(|e| if e == "401" { "reconnexion nécessaire".into() } else { e })
+        }
+        other => other,
+    }
+}
+
+#[derive(Deserialize, Clone)]
+pub struct NewEvent {
+    title: String,
+    /// Journée entière : « 2027-01-05 » ; sinon heure locale « 2027-01-05T14:30:00 ».
+    start: String,
+    /// Journée entière : lendemain du dernier jour (exclu).
+    end: String,
+    all_day: bool,
+    /// Fuseau horaire IANA de l'ordinateur (« Europe/Paris »).
+    time_zone: String,
+    location: Option<String>,
+    note: Option<String>,
+    /// Adresses e-mail des invités (ils reçoivent l'invitation de Google ou Microsoft).
+    #[serde(default)]
+    attendees: Vec<String>,
+    /// Ajouter une visio (Google Meet ou Teams).
+    #[serde(default)]
+    meet: bool,
+    /// Rappel en minutes avant le début (None = réglage par défaut de l'agenda).
+    reminder_min: Option<u32>,
+    /// Afficher comme « Occupé » (sinon « Disponible »).
+    #[serde(default = "yes")]
+    busy: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn create_blocking(p: Provider, token: &str, e: &NewEvent) -> Result<String, String> {
+    let json = match p {
+        Provider::Google => {
+            let when = |v: &str| {
+                if e.all_day {
+                    serde_json::json!({ "date": v })
+                } else {
+                    serde_json::json!({ "dateTime": v, "timeZone": e.time_zone })
+                }
+            };
+            let mut body = serde_json::json!({ "summary": e.title, "start": when(&e.start), "end": when(&e.end) });
+            if let Some(l) = e.location.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["location"] = l.into();
+            }
+            if let Some(n) = e.note.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["description"] = n.into();
+            }
+            if !e.attendees.is_empty() {
+                body["attendees"] = e.attendees.iter().map(|a| serde_json::json!({ "email": a })).collect::<Vec<_>>().into();
+            }
+            if e.meet {
+                body["conferenceData"] = serde_json::json!({ "createRequest": { "requestId": random_token(12), "conferenceSolutionKey": { "type": "hangoutsMeet" } } });
+            }
+            body["reminders"] = match e.reminder_min {
+                Some(m) => serde_json::json!({ "useDefault": false, "overrides": [{ "method": "popup", "minutes": m }] }),
+                None => serde_json::json!({ "useDefault": true }),
+            };
+            body["transparency"] = (if e.busy { "opaque" } else { "transparent" }).into();
+            // sendUpdates=all : Google envoie l'invitation par e-mail aux invités
+            send_json("POST", "https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all", token, Some(body))?
+        }
+        Provider::Outlook => {
+            let when = |v: &str| {
+                let dt = if e.all_day { format!("{v}T00:00:00") } else { v.to_string() };
+                serde_json::json!({ "dateTime": dt, "timeZone": e.time_zone })
+            };
+            let mut body = serde_json::json!({ "subject": e.title, "start": when(&e.start), "end": when(&e.end), "isAllDay": e.all_day });
+            if let Some(l) = e.location.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["location"] = serde_json::json!({ "displayName": l });
+            }
+            if let Some(n) = e.note.as_deref().filter(|s| !s.trim().is_empty()) {
+                body["body"] = serde_json::json!({ "contentType": "text", "content": n });
+            }
+            if !e.attendees.is_empty() {
+                body["attendees"] = e.attendees.iter().map(|a| serde_json::json!({ "emailAddress": { "address": a }, "type": "required" })).collect::<Vec<_>>().into();
+            }
+            if e.meet {
+                body["isOnlineMeeting"] = true.into();
+            }
+            match e.reminder_min {
+                Some(m) => {
+                    body["isReminderOn"] = true.into();
+                    body["reminderMinutesBeforeStart"] = m.into();
+                }
+                None => {}
+            }
+            body["showAs"] = (if e.busy { "busy" } else { "free" }).into();
+            send_json("POST", "https://graph.microsoft.com/v1.0/me/events", token, Some(body))?
+        }
+    };
+    Ok(json["id"].as_str().unwrap_or("").to_string())
+}
+
+/// Ajoute un rendez-vous dans l'agenda Google ou Outlook ; renvoie son identifiant.
+#[tauri::command]
+pub async fn calendar_create(provider: String, event: NewEvent, state: State<'_, CalendarState>) -> Result<String, String> {
+    let p = Provider::parse(&provider)?;
+    with_token(p, &state, move |tk| create_blocking(p, &tk, &event)).await
+}
+
+/// Supprime un rendez-vous de l'agenda Google ou Outlook.
+#[tauri::command]
+pub async fn calendar_delete(provider: String, id: String, state: State<'_, CalendarState>) -> Result<(), String> {
+    let p = Provider::parse(&provider)?;
+    let url = match p {
+        // sendUpdates=all : les invités sont prévenus de l'annulation
+        Provider::Google => format!("https://www.googleapis.com/calendar/v3/calendars/primary/events/{}?sendUpdates=all", encode(&id)),
+        Provider::Outlook => format!("https://graph.microsoft.com/v1.0/me/events/{}", encode(&id)),
+    };
+    with_token(p, &state, move |tk| send_json("DELETE", &url, &tk, None).map(|_| ())).await
+}
+
+/// Ouvre un lien de visio dans le navigateur (seulement Google Meet ou Microsoft Teams).
+#[tauri::command]
+pub fn calendar_open_link(url: String) -> Result<(), String> {
+    let ok = ["https://meet.google.com/", "https://teams.microsoft.com/", "https://teams.live.com/"].iter().any(|p| url.starts_with(p));
+    if !ok {
+        return Err("lien non pris en charge".into());
+    }
+    tauri_plugin_opener::open_url(&url, None::<&str>).map_err(|e| e.to_string())
 }

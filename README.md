@@ -23,7 +23,7 @@ C'est le principe de base de l'application :
   - la **vérification des mises à jour** au démarrage, qui lit sur GitHub un petit fichier indiquant le numéro de la
     dernière version ;
   - l'**agenda**, uniquement si vous choisissez de connecter votre compte Google ou Microsoft. L'application lit alors
-    votre agenda directement chez Google ou Microsoft, en lecture seule. Rien ne passe par un autre serveur, et la clé
+    votre agenda directement chez Google ou Microsoft, et n'y ajoute ou supprime que les rendez-vous que vous créez ou supprimez vous-même dans le logiciel. Rien ne passe par un autre serveur, et la clé
     de connexion est rangée dans le coffre-fort de Windows (Gestionnaire d'identification). Vous pouvez vous
     déconnecter à tout moment.
 - Vos salariés suivis dans « Échéances RH », vos rendez-vous et vos modèles modifiés restent enregistrés sur votre ordinateur.
@@ -51,7 +51,7 @@ qui ne viendrait pas de ce projet.
 
 | Espace | Ce qu'il fait |
 | --- | --- |
-| **Mon agenda** | Affiche votre agenda Outlook ou Gmail (lecture seule) dans le logiciel, en vue mois ou en liste, avec vos échéances et vos rendez-vous RH. Chaque échéance propose le modèle de courrier qui va avec. Export `.ics` pour l'ajouter à votre agenda. |
+| **Mon agenda** | Affiche votre agenda Outlook ou Gmail dans le logiciel, et vous permet d'y ajouter ou d'y supprimer des rendez-vous, en vue mois ou en liste, avec vos échéances et vos rendez-vous RH. Chaque échéance propose le modèle de courrier qui va avec. Export `.ics` pour l'ajouter à votre agenda. |
 | **Échéances RH** | Ajoutez vos salariés (date d'entrée, période d'essai, fin de CDD…) : l'application calcule les fins de période d'essai (avec le délai de prévenance), les fins de CDD, les entretiens professionnels (tous les 2 ans, bilan à 6 ans) et les visites médicales, et signale ce qui est en retard ou proche. |
 
 ## 📝 Modèles RH (44)

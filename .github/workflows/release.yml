@@ -61,7 +61,7 @@ jobs:
           releaseBody: |
             ${{ inputs.notes }}
 
-            Téléchargez **Ultimate.PDF_${{ inputs.version }}_x64-setup.exe** ci-dessous pour installer l'application.
+            Téléchargez **HR.Ultimate_${{ inputs.version }}_x64-setup.exe** ci-dessous pour installer l'application.
             Si elle est déjà installée, elle proposera cette mise à jour toute seule au démarrage.
           releaseDraft: false
           prerelease: false
