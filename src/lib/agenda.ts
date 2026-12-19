@@ -251,7 +251,7 @@ export interface ProviderStatus {
   account?: string | null;
 }
 
-interface RawEvent { id: string; provider: 'google' | 'outlook'; title: string; start: string; end: string; all_day: boolean; location?: string | null }
+interface RawEvent { id: string; provider: 'google' | 'outlook'; title: string; start: string; end: string; all_day: boolean; location?: string | null; description?: string | null }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>) {
   const { invoke: inv } = await import('@tauri-apps/api/core');
@@ -306,6 +306,13 @@ export function remoteError(provider: Provider, e: unknown) {
   return `${name} : ${msg}`;
 }
 
+/** Google renvoie parfois la description en HTML simple (<br>, liens) : on garde le texte. */
+function htmlToText(s: string) {
+  if (!/<[a-z][^>]*>/i.test(s)) return s.trim();
+  const doc = new DOMParser().parseFromString(s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n'), 'text/html');
+  return (doc.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function toLocal(s: string, allDay: boolean): Date {
   return allDay ? parseIso(s)! : new Date(s);
 }
@@ -320,6 +327,7 @@ export async function fetchEvents(provider: 'google' | 'outlook', from: Date, to
     end: r.end ? toLocal(r.end, r.all_day) : undefined,
     allDay: r.all_day,
     location: r.location ?? undefined,
+    detail: r.description ? htmlToText(r.description) : undefined,
   }));
 }
 

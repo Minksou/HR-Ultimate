@@ -69,7 +69,7 @@ function ItemDetail({ it, employees, onClose, onDelete, deleteLabel }: { it: Cal
       <h3>{it.title}</h3>
       <p className="muted">{longDate(it.start)}{!it.allDay && ` · ${hm(it.start)}${it.end ? ` – ${hm(it.end)}` : ''}`}</p>
       {it.location && <p>📍 {it.location}</p>}
-      {it.detail && <p>{it.detail}</p>}
+      {it.detail && <p className="ag-desc">{it.detail}</p>}
       {it.templates?.length ? (
         <div className="ag-tpls">
           <span className="muted small">{tr('Modèle à utiliser :', 'Template:')}</span>
@@ -153,7 +153,7 @@ export function AgendaTool() {
   };
 
   // Nouveau rendez-vous RH (gardé sur cet ordinateur)
-  const [draft, setDraft] = useState<RhEvent & { endTime?: string; location?: string }>({ id: '', title: '', date: iso(today()), time: '' });
+  const [draft, setDraft] = useState<RhEvent & { endTime?: string; location?: string; description?: string }>({ id: '', title: '', date: iso(today()), time: '' });
   const connectedProviders = status.filter((x) => x.connected).map((x) => x.provider);
   const [target, setTarget] = useState<Provider | 'local' | ''>('');
   const dest: Provider | 'local' = target && (target === 'local' || connectedProviders.includes(target)) ? target : (connectedProviders[0] ?? 'local');
@@ -168,7 +168,7 @@ export function AgendaTool() {
       setAdding(true);
       setError(null);
       try {
-        await createRemoteEvent(dest, { title: draft.title.trim(), date: draft.date, time: draft.time || undefined, endTime: draft.endTime || undefined, location: draft.location });
+        await createRemoteEvent(dest, { title: draft.title.trim(), date: draft.date, time: draft.time || undefined, endTime: draft.endTime || undefined, location: draft.location, note: draft.description });
         setAdded(dest === 'google' ? tr('Ajouté à Google Agenda.', 'Added to Google Calendar.') : tr('Ajouté à Outlook.', 'Added to Outlook.'));
         setReload((n) => n + 1);
       } catch (e) {
@@ -298,6 +298,7 @@ export function AgendaTool() {
                   {dest !== 'local' && <label className="field">{tr('Fin', 'End')}<input type="time" value={draft.endTime ?? ''} disabled={!draft.time} onChange={(e) => setDraft({ ...draft, endTime: e.target.value })} /></label>}
                 </div>
                 {dest !== 'local' && <label className="field">{tr('Lieu (facultatif)', 'Location (optional)')}<input value={draft.location ?? ''} placeholder={tr('Salle de réunion, visio…', 'Room, video call…')} onChange={(e) => setDraft({ ...draft, location: e.target.value })} /></label>}
+                {dest !== 'local' && <label className="field">{tr('Description (facultatif)', 'Description (optional)')}<textarea rows={3} value={draft.description ?? ''} placeholder={tr('Ordre du jour, documents à apporter…', 'Agenda, documents to bring…')} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>}
                 {connectedProviders.length > 0 && (
                   <label className="field">{tr('Ajouter dans', 'Add to')}
                     <select value={dest} onChange={(e) => setTarget(e.target.value as Provider | 'local')}>

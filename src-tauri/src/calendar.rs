@@ -93,6 +93,7 @@ pub struct Event {
     end: String,
     all_day: bool,
     location: Option<String>,
+    description: Option<String>,
 }
 
 // ───────────── Coffre (Gestionnaire d'identification Windows) ─────────────
@@ -401,12 +402,13 @@ fn fetch_events(p: Provider, token: &str, from: &str, to: &str) -> Result<Vec<Ev
                     end: pick("end"),
                     all_day,
                     location: e["location"].as_str().map(str::to_string),
+                    description: e["description"].as_str().filter(|s| !s.trim().is_empty()).map(str::to_string),
                 });
             }
         }
         Provider::Outlook => {
             let mut url = Some(format!(
-                "https://graph.microsoft.com/v1.0/me/calendarView?startDateTime={}&endDateTime={}&$top=250&$select=id,subject,start,end,isAllDay,location,isCancelled&$orderby=start/dateTime",
+                "https://graph.microsoft.com/v1.0/me/calendarView?startDateTime={}&endDateTime={}&$top=250&$select=id,subject,start,end,isAllDay,location,isCancelled,bodyPreview&$orderby=start/dateTime",
                 encode(from), encode(to)
             ));
             let mut pages = 0;
@@ -434,6 +436,7 @@ fn fetch_events(p: Provider, token: &str, from: &str, to: &str) -> Result<Vec<Ev
                         end: pick("end"),
                         all_day,
                         location: e["location"]["displayName"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
+                        description: e["bodyPreview"].as_str().filter(|s| !s.trim().is_empty()).map(str::to_string),
                     });
                 }
                 pages += 1;
