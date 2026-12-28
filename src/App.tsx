@@ -2,7 +2,10 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
-import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
+import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, FolderIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PanelIcon, PayslipIcon, PenIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon, GearIcon } from './components/Icons';
+import { allDeadlines, loadEmployees, loadRhEvents, rhItems } from './lib/agenda';
+import { useVeille, activeSources } from './lib/veilleStore';
+import { Welcome } from './components/Welcome';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
 import { CATEGORIES, TEMPLATE_COUNT, TOOL_COUNT, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
@@ -81,7 +84,7 @@ function Palette({ onClose }: { onClose: () => void }) {
 
 /* ---------- Barre latérale ---------- */
 
-function Sidebar({ route, open, onClose, onSearch }: { route: string; open: boolean; onClose: () => void; onSearch: () => void }) {
+function Sidebar({ route, open, onClose, onSearch, onFold }: { route: string; open: boolean; onClose: () => void; onSearch: () => void; onFold: () => void }) {
   const current = toolByPath(route);
   const catRoute = route.startsWith('c/') ? (route.slice(2) as CatId) : null;
   const activeCat = current?.cat ?? catRoute;
@@ -96,6 +99,7 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
           <span className="logo-mark"><PeopleIcon size={18} /></span>
           <span className="logo-text"><span className="logo-hr">HR</span> ULTIMATE</span>
         </a>
+        <button type="button" className="btn btn-icon fold-toggle side-fold" title={tr('Replier le menu', 'Hide menu')} aria-label={tr('Replier le menu', 'Hide menu')} onClick={onFold}><PanelIcon open /></button>
         <button type="button" className="side-search" onClick={onSearch}>
           <SearchIcon /> <span>{tr('Rechercher', 'Search')}</span> <kbd>Ctrl</kbd><kbd>K</kbd>
         </button>
@@ -103,6 +107,10 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
           <a href="#/" className={route === '' ? 'active' : ''}><HomeIcon /> {tr('Accueil', 'Home')}</a>
           <a href="#/agenda" className={route === 'agenda' ? 'active' : ''}><CalendarIcon /> {tr('Mon agenda', 'My calendar')}</a>
           <a href="#/echeances" className={route === 'echeances' ? 'active' : ''}><BellIcon /> {tr('Échéances RH', 'HR deadlines')}</a>
+          <div className="side-sub">{tr('S’informer', 'Stay informed')}</div>
+          <a href="#/veille" className={route === 'veille' ? 'active' : ''}><NewsIcon /> {tr('Actualités RH', 'HR news')}</a>
+          <a href="#/recherche" className={route === 'recherche' ? 'active' : ''}><SearchIcon /> {tr('Recherche approfondie', 'In-depth research')}</a>
+          <div className="side-sub" />
           <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
           <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
         </nav>
@@ -129,7 +137,8 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
           })}
         </ul>
         <div className="side-foot">
-          {tr('Gratuit · open source · hors ligne', 'Free · open source · offline')}
+          <a href="#/reglages" className={`side-settings${route.startsWith('reglages') ? ' active' : ''}`}><GearIcon /> {tr('Réglages', 'Settings')}</a>
+          <span>{tr('Gratuit · open source · vos données chez vous', 'Free · open source · your data stays with you')}</span>
         </div>
       </aside>
     </>
@@ -210,61 +219,94 @@ function DropAnything() {
   );
 }
 
-function Home() {
+const MISSIONS: { id: string; icon: React.ReactNode; title: () => string; text: () => string; tools: string[] }[] = [
+  { id: 'recruter', icon: <PeopleIcon size={20} />, title: () => tr('Recruter', 'Hire'), text: () => tr('Trier les candidatures et préparer l’arrivée.', 'Screen candidates and prepare onboarding.'), tools: ['anonymiser-cv', 'transcription', 'modeles/recrutement', 'modeles/integration', 'photos-identite'] },
+  { id: 'paie', icon: <PayslipIcon size={20} />, title: () => tr('Paie et calculs', 'Payroll'), text: () => tr('Distribuer les bulletins et vérifier les montants.', 'Send payslips and check amounts.'), tools: ['bulletins-de-paie', 'calculateurs-rh', 'proteger'] },
+  { id: 'rediger', icon: <PenIcon size={20} />, title: () => tr('Courriers et contrats', 'Letters and contracts'), text: () => tr('Rédiger, envoyer en série et faire signer.', 'Write, mail-merge and sign.'), tools: ['modeles/contrat', 'courriers-en-serie', 'signer', 'remplir-formulaire'] },
+  { id: 'suivi', icon: <CalendarIcon size={20} />, title: () => tr('Suivi des salariés', 'Employee follow-up'), text: () => tr('Ne plus rater une fin d’essai ou une visite médicale.', 'Never miss a deadline.'), tools: ['echeances', 'agenda', 'modeles/absences', 'modeles/depart'] },
+  { id: 'dossiers', icon: <FolderIcon size={20} />, title: () => tr('Dossiers du personnel', 'Staff files'), text: () => tr('Constituer, comparer et protéger les dossiers.', 'Build, compare and protect files.'), tools: ['dossier-salarie', 'caviarder', 'comparer', 'bordereau'] },
+  { id: 'veille', icon: <NewsIcon size={20} />, title: () => tr('S’informer', 'Stay informed'), text: () => tr('L’actualité RH et des recherches sur vos cas précis.', 'HR news and case research.'), tools: ['veille', 'recherche', 'modeles/attestations'] },
+];
+
+const FILE_TOOLS = ['pdf-en-word', 'fusionner', 'diviser', 'compresser', 'images-en-pdf', 'pdf-en-images', 'numeroter', 'filigrane', 'pivoter', 'chiffrer-fichier'];
+
+function nextDeadlines() {
+  try {
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const limit = new Date(now); limit.setDate(limit.getDate() + 45);
+    return [...allDeadlines(loadEmployees()), ...rhItems(loadRhEvents())].filter((d) => d.start >= now && d.start <= limit).sort((a, b) => a.start.getTime() - b.start.getTime()).slice(0, 4);
+  } catch { return []; }
+}
+
+function Home({ onSearch }: { onSearch: () => void }) {
   const [recent] = useRecent();
   const [favs] = useFavorites();
-  const quick = ['anonymiser-cv', 'bulletins-de-paie', 'courriers-en-serie', 'fusionner', 'compresser', 'pdf-en-word', 'signer', 'caviarder', 'calculateurs-rh', 'photos-identite', 'chiffrer-fichier'].map(toolByPath).filter((t): t is Tool => !!t);
+  const now = new Date();
+  const hour = now.getHours();
+  const dateLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const deadlines = useMemo(nextDeadlines, []);
+  const { items: newsItems } = useVeille();
+  const news = newsItems.slice(0, 3);
+  const resume = [...new Set([...favs, ...recent])].map(toolByPath).filter((t): t is Tool => !!t).slice(0, 5);
+  const fileTools = FILE_TOOLS.map(toolByPath).filter((t): t is Tool => !!t);
   return (
-    <div className="page">
-      <section className="hero">
-        <div className="hero-text">
-          <div className="pills">
-            <span className="pill"><span className="dot" /> {tr(`${TOOL_COUNT} outils · ${TEMPLATE_COUNT} modèles · gratuits pour toujours`, `${TOOL_COUNT} tools · ${TEMPLATE_COUNT} templates · free forever`)}</span>
-            <span className="pill pill-soft">{tr('Aucun envoi · aucun compte · aucun filigrane', 'No upload · no account · no watermark')}</span>
-          </div>
-          <h1>{tr('La boîte à outils', 'The')} <mark>{tr('PDF et RH', 'PDF and HR')}</mark> {tr('qui reste sur votre ordinateur.', 'toolbox that stays on your computer.')}</h1>
-          <p className="lead">{tr('Bulletins de paie, CV anonymes, courriers en série, contrats, dossiers du personnel : préparez vos documents RH en quelques clics. Les données de vos salariés ne quittent jamais votre appareil.', 'Payslips, anonymous CVs, mail merge, contracts, staff files: prepare your HR documents in a few clicks. Your employees’ data never leaves your device.')}</p>
-          <div className="row">
-            <a className="btn btn-primary btn-big" href="#/c/rh">{tr('Ouvrir l’Espace RH', 'Open the HR space')}</a>
-            <a className="btn btn-big" href="#/tous">{tr(`Voir les ${TOOL_COUNT} outils`, `See all ${TOOL_COUNT} tools`)}</a>
-          </div>
-        </div>
-        <DropAnything />
+    <div className="page home">
+      <section className="home-hero">
+        <div className="home-date">{dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</div>
+        <h1>{hour < 18 ? tr('Bonjour', 'Hello') : tr('Bonsoir', 'Good evening')}, {tr('votre quotidien RH', 'your HR day')} <mark>{tr('simplifié', 'made simple')}</mark>.</h1>
+        <p className="lead">{tr('Agenda, échéances, veille, modèles et outils : tout ce qu’il faut pour les RH, au même endroit. Vos données RH restent sur votre ordinateur, internet seulement quand vous le choisissez.', 'Calendar, deadlines, news, templates and tools in one place. Your employees’ data stays on your computer.')}</p>
+        <button type="button" className="home-search" onClick={onSearch}>
+          <SearchIcon /> <span className="grow">{tr('Que voulez-vous faire ? Anonymiser un CV, calculer un préavis…', 'What do you need? Anonymise a CV, compute a notice period…')}</span> <kbd>Ctrl K</kbd>
+        </button>
       </section>
 
-      <div className="section-head"><h2>{tr('Accès rapide', 'Quick actions')}</h2><span className="muted small">{tr('100 % gratuit · ouverture immédiate', '100% free · instant launch')}</span></div>
-      <div className="quick-chips">
-        {quick.map((t) => <a key={t.path} href={`#/${t.path}`} className="qchip"><i style={{ background: catById(t.cat).color }} />{t.short?.() ?? t.title()}</a>)}
+      <div className="home-today">
+        <div className="home-tile">
+          <div className="home-tile-head"><span className="home-tile-ico"><BellIcon size={18} /></span><h3>{tr('Prochaines échéances', 'Upcoming deadlines')}</h3><a href="#/echeances">{tr('Tout voir', 'See all')}</a></div>
+          {deadlines.length ? (
+            <ul className="home-list">{deadlines.map((d) => (
+              <li key={d.id}><span className="home-when">{d.start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span><span className="grow">{d.title}</span>{d.urgent && <span className="home-urgent">{tr('Urgent', 'Urgent')}</span>}</li>
+            ))}</ul>
+          ) : (
+            <p className="muted small">{tr('Rien dans les 45 prochains jours. Ajoutez vos salariés pour suivre les fins de période d’essai, visites médicales et entretiens.', 'Nothing in the next 45 days. Add your employees to track deadlines.')} <a href="#/echeances">{tr('Ajouter un salarié', 'Add an employee')}</a></p>
+          )}
+          <a className="home-tile-foot" href="#/agenda"><CalendarIcon size={16} /> {tr('Ouvrir mon agenda', 'Open my calendar')}</a>
+        </div>
+        <div className="home-tile">
+          <div className="home-tile-head"><span className="home-tile-ico"><NewsIcon size={18} /></span><h3>{tr('Actualités RH', 'HR news')}</h3><a href="#/veille">{tr('Tout lire', 'Read all')}</a></div>
+          <ul className="home-list home-news">{news.map((it) => {
+            const src = activeSources().find((s) => s.id === it.sourceId);
+            return <li key={it.id}><a href="#/veille"><strong>{it.title}</strong><span className="muted small">{src?.name} · {new Date(`${it.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span></a></li>;
+          })}</ul>
+        </div>
+        <div className="home-tile">
+          <div className="home-tile-head"><span className="home-tile-ico"><ClockIcon size={18} /></span><h3>{tr('Reprendre', 'Pick up')}</h3><a href="#/favoris">{tr('Favoris', 'Favorites')}</a></div>
+          {resume.length ? (
+            <ul className="home-list">{resume.map((t) => <li key={t.path}><a href={`#/${t.path}`} className="home-tool"><Badge tool={t} size="sm" /><span className="grow">{t.title()}</span>{favs.includes(t.path) && <StarIcon size={14} filled />}</a></li>)}</ul>
+          ) : <p className="muted small">{tr('Vos outils récents et favoris apparaîtront ici.', 'Your recent and favourite tools will show here.')}</p>}
+        </div>
       </div>
 
-      <div className="two-col">
-        <div className="panel">
-          <div className="panel-head"><h3>{tr('Utilisés récemment', 'Recently used')}</h3><a href="#/recents">{tr('Tout →', 'All →')}</a></div>
-          {recent.length ? (
-            <div className="mini-list">{recent.slice(0, 4).map(toolByPath).filter((t): t is Tool => !!t).map((t) => <a key={t.path} href={`#/${t.path}`}><Badge tool={t} size="sm" /> {t.title()}</a>)}</div>
-          ) : <p className="muted small">{tr('Les outils que vous ouvrez apparaissent ici. Tout reste dans votre appareil.', 'Tools you open appear here. Everything stays on your device.')}</p>}
-        </div>
-        <div className="panel">
-          <div className="panel-head"><h3>{tr('Vos favoris', 'Your favorites')}</h3><a href="#/favoris">{tr('Gérer →', 'Manage →')}</a></div>
-          {favs.length ? (
-            <div className="mini-list">{favs.slice(0, 4).map(toolByPath).filter((t): t is Tool => !!t).map((t) => <a key={t.path} href={`#/${t.path}`}><Badge tool={t} size="sm" /> {t.title()}</a>)}</div>
-          ) : <p className="muted small">{tr('Cliquez sur l’étoile d’un outil pour l’épingler ici et dans la barre latérale.', 'Click a tool’s star to pin it here and in the sidebar.')}</p>}
-        </div>
-      </div>
-
-      <div className="section-head"><h2>{tr(`${CATEGORIES.length} catégories`, `${CATEGORIES.length} categories`)}</h2><span className="muted small">{tr('Sans inscription · sans limite', 'No sign-up · no limits')}</span></div>
-      <div className="cat-grid">
-        {CATEGORIES.map((c) => (
-          <a key={c.id} className="ccard" href={`#/c/${c.id}`}>
-            <div className="tcard-top"><Num cat={c.id} /><span className="muted small">{c.id === 'modeles' ? tr(`${TEMPLATE_COUNT} modèles`, `${TEMPLATE_COUNT} templates`) : <>{toolsIn(c.id).length} {tr('outils', 'tools')}</>}</span></div>
-            <h3>{c.title()}</h3>
-            <p>{c.description()}</p>
-          </a>
+      <div className="section-head"><h2>{tr('Que voulez-vous faire ?', 'What do you need to do?')}</h2><a className="muted small" href="#/tous">{tr(`Voir les ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles`, `See all ${TOOL_COUNT} tools and ${TEMPLATE_COUNT} templates`)}</a></div>
+      <div className="home-missions">
+        {MISSIONS.map((m) => (
+          <div key={m.id} className="home-mission">
+            <div className="home-mission-head"><span className="home-tile-ico">{m.icon}</span><div><h3>{m.title()}</h3><p className="muted small">{m.text()}</p></div></div>
+            <div className="home-mission-tools">
+              {m.tools.map(toolByPath).filter((t): t is Tool => !!t).map((t) => <a key={t.path} href={`#/${t.path}`}><span className="grow">{t.short?.() ?? t.title()}</span><ChevronIcon /></a>)}
+            </div>
+          </div>
         ))}
       </div>
 
-      <div className="section-head"><h2>{tr('Nouveautés', 'New tools')}</h2><span className="muted small">{tr(`${TOOLS.filter((t) => t.isNew).length} outils ajoutés`, `${TOOLS.filter((t) => t.isNew).length} tools added`)}</span></div>
-      <div className="tgrid">{TOOLS.filter((t) => t.isNew).slice(0, 9).map((t, i) => <ToolCard key={t.path} tool={t} num={i + 1} />)}</div>
+      <div className="section-head"><h2>{tr('Fichiers et PDF', 'Files and PDF')}</h2><span className="muted small">{tr('Convertir, assembler, alléger : les petits outils du quotidien', 'Convert, merge, shrink: everyday helpers')}</span></div>
+      <div className="home-files">
+        <div className="home-file-chips">
+          {fileTools.map((t) => <a key={t.path} href={`#/${t.path}`} className="qchip"><i style={{ background: catById(t.cat).color }} />{t.short?.() ?? t.title()}</a>)}
+          <a href="#/c/organiser" className="qchip qchip-more">{tr('Tous les outils PDF', 'All PDF tools')}</a>
+        </div>
+        <DropAnything />
+      </div>
     </div>
   );
 }
@@ -323,13 +365,13 @@ function ToolPage({ tool }: { tool: Tool }) {
       {tool.cat !== 'agenda' && <div className="tool-meta">
         <Badge tool={tool} size="lg" />
         <div className="grow">
-          <div className="small strong">{catById(tool.cat).title()} · {tr('Outil local et gratuit', 'Free local tool')}</div>
+          <div className="small strong">{catById(tool.cat).title()} · {tr('Outil gratuit · vos fichiers restent sur votre PC', 'Free tool · your files stay on your PC')}</div>
         </div>
         <button type="button" className={`btn btn-icon${fav ? ' on' : ''}`} title={fav ? tr('Retirer des favoris', 'Remove from favorites') : tr('Ajouter aux favoris', 'Add to favorites')} onClick={() => setFavs(fav ? favs.filter((f) => f !== tool.path) : [...favs, tool.path])}>
           <StarIcon size={17} filled={fav} />
         </button>
         <a className="btn" href={`#/c/${tool.cat}`}>{tr('Outils similaires', 'Related')}</a>
-        <span className="pill pill-ok"><span className="dot" /> {tr('100 % gratuit · hors ligne', '100% free · offline')}</span>
+        <span className="pill pill-ok"><span className="dot" /> {tr('Hors ligne', 'Offline')}</span>
       </div>}
       <Suspense fallback={<p className="empty">{tr('Chargement…', 'Loading…')}</p>}><C /></Suspense>
     </div>
@@ -342,11 +384,24 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [folded, setFolded] = useState(() => localStorage.getItem('hr-side-folded') === '1');
+  const toggleFold = () => setFolded((f) => { localStorage.setItem('hr-side-folded', f ? '0' : '1'); return !f; });
   const changeLang = (l: Lang) => {
     storeLang(l);
     setLangState(l);
   };
   useEffect(() => { document.title = brand(); }, [lang]);
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'theme') setTheme(initialTheme()); };
+    window.addEventListener('prefs', on);
+    return () => window.removeEventListener('prefs', on);
+  }, []);
+  const [welcome, setWelcome] = useState(() => !localStorage.getItem('hr-welcome'));
+  useEffect(() => {
+    const on = () => setWelcome(true);
+    window.addEventListener('show-welcome', on);
+    return () => window.removeEventListener('show-welcome', on);
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     saveTheme(theme);
@@ -362,7 +417,7 @@ export function App() {
     return () => window.removeEventListener('keydown', on);
   }, []);
 
-  const tool = toolByPath(route);
+  const tool = toolByPath(route.startsWith('reglages/') ? 'reglages' : route);
   const crumbs = useMemo(() => {
     const c: { label: string; href?: string }[] = [{ label: tr('Accueil', 'Home'), href: '#/' }];
     if (tool && tool.cat === 'agenda') c.push({ label: tool.short?.() ?? tool.title() });
@@ -380,34 +435,36 @@ export function App() {
   else if (route.startsWith('c/') && CATEGORIES.some((x) => x.id === route.slice(2))) page = <CategoryPage key={route} id={route.slice(2) as CatId} />;
   else if (route === 'tous') page = <CategoryPage key="tous" id="tous" />;
   else if (route === 'recents' || route === 'favoris') page = <ListPage kind={route} />;
-  else page = <Home />;
+  else page = <Home onSearch={() => setPalette(true)} />;
 
   return (
-    <div className="shell">
-      <Sidebar route={route} open={menu} onClose={() => setMenu(false)} onSearch={() => setPalette(true)} />
+    <div className={`shell${folded ? ' side-folded' : ''}`}>
+      <Sidebar route={route} open={menu} onClose={() => setMenu(false)} onSearch={() => setPalette(true)} onFold={toggleFold} />
       <div className="main">
         <header className="topbar">
           <button type="button" className="btn btn-icon menu-toggle" aria-label="Menu" onClick={() => setMenu(true)}><MenuIcon /></button>
+          {folded && <button type="button" className="btn btn-icon fold-toggle" title={tr('Afficher le menu', 'Show menu')} aria-label={tr('Afficher le menu', 'Show menu')} onClick={toggleFold}><PanelIcon open={false} /></button>}
           <nav className="crumbs" aria-label={tr('Fil d’Ariane', 'Breadcrumb')}>
             {crumbs.map((c, i) => (
               <span key={i}>{i > 0 && <span className="sep">/</span>}{c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span className={i === crumbs.length - 1 ? 'here' : ''}>{c.label}</span>}</span>
             ))}
           </nav>
           <button type="button" className="top-search" onClick={() => setPalette(true)}><SearchIcon /> <span>{tr('Rechercher', 'Search')}</span> <kbd>Ctrl K</kbd></button>
-          <span className="pill pill-ok top-pill"><span className="dot" /> {tr('Gratuit · Local', 'Free · Local')}</span>
+          <span className="pill pill-ok top-pill"><span className="dot" /> {tr('Gratuit · Vos données chez vous', 'Free · Your data stays with you')}</span>
           <button type="button" className="btn btn-icon" title={theme === 'dark' ? tr('Thème clair', 'Light theme') : tr('Thème sombre', 'Dark theme')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunIcon /> : <MoonIcon />}</button>
           <LangSwitcher lang={lang} onChange={changeLang} />
         </header>
         <UpdateBanner />
         <main key={route + lang}>{page}</main>
         <footer className="footer">
-          <p><strong>{brand()}</strong> {tr(`· ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles gratuits qui tournent sur votre appareil : rien n’est envoyé sur internet.`, `· ${TOOL_COUNT} free tools and ${TEMPLATE_COUNT} templates that run on your device: nothing is sent over the internet.`)}</p>
+          <p><strong>{brand()}</strong> {tr(`· ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles gratuits sur votre ordinateur. Vos données RH restent chez vous : internet seulement quand vous le choisissez (actualités, recherche, IA par abonnement).`, `· ${TOOL_COUNT} free tools and ${TEMPLATE_COUNT} templates on your computer. Your HR data stays with you: internet only when you choose.`)}</p>
           <p className="footer-links">{CATEGORIES.map((c) => <a key={c.id} href={`#/c/${c.id}`}>{c.title()} ({c.id === 'modeles' ? TEMPLATE_COUNT : toolsIn(c.id).length})</a>)}</p>
-          <p className="muted small"><span className="dot" /> {tr('100 % gratuit · fonctionne hors ligne · open source', '100% free · works offline · open source')}</p>
+          <p className="muted small"><span className="dot" /> {tr('100 % gratuit · la plupart des outils marchent hors ligne · open source', '100% free · most tools work offline · open source')}</p>
         </footer>
       </div>
       <SavedToast />
       {palette && <Palette onClose={() => setPalette(false)} />}
+      {welcome && <Welcome onClose={() => { localStorage.setItem('hr-welcome', '1'); setWelcome(false); }} />}
     </div>
   );
 }

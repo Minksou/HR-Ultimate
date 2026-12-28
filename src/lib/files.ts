@@ -115,3 +115,11 @@ export function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} ${tr('Ko', 'KB')}`;
   return `${(bytes / 1024 / 1024).toFixed(1)} ${tr('Mo', 'MB')}`;
 }
+
+/** Ouvre une page web dans le navigateur (dans l'application de bureau, via Windows). */
+export async function openWeb(url: string) {
+  if (isDesktopApp()) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke('open_web', { url }).catch(() => {});
+  } else window.open(url, '_blank', 'noopener');
+}

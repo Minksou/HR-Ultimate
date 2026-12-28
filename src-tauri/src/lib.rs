@@ -1,4 +1,5 @@
 mod calendar;
+mod web;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -121,7 +122,9 @@ pub fn run() {
             calendar::calendar_events,
             calendar::calendar_create,
             calendar::calendar_delete,
-            calendar::calendar_open_link
+            calendar::calendar_open_link,
+            web::fetch_public,
+            web::open_web
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement d'HR Ultimate");
