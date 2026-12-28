@@ -174,3 +174,12 @@ export function BellIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+export function NewsIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...base}>
+      <path d="M5 5h11v14H6a1 1 0 0 1-1-1z" />
+      <path d="M16 9h3v9a1 1 0 0 1-2 0V9M8 9h5M8 12.5h5M8 16h3" />
+    </svg>
+  );
+}

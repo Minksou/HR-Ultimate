@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
-import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
+import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
 import { CATEGORIES, TEMPLATE_COUNT, TOOL_COUNT, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
@@ -103,6 +103,7 @@ function Sidebar({ route, open, onClose, onSearch }: { route: string; open: bool
           <a href="#/" className={route === '' ? 'active' : ''}><HomeIcon /> {tr('Accueil', 'Home')}</a>
           <a href="#/agenda" className={route === 'agenda' ? 'active' : ''}><CalendarIcon /> {tr('Mon agenda', 'My calendar')}</a>
           <a href="#/echeances" className={route === 'echeances' ? 'active' : ''}><BellIcon /> {tr('Échéances RH', 'HR deadlines')}</a>
+          <a href="#/veille" className={route === 'veille' ? 'active' : ''}><NewsIcon /> {tr('Veille RH', 'HR watch')}</a>
           <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
           <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
         </nav>

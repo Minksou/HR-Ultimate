@@ -77,6 +77,7 @@ export const TOOLS: Tool[] = [
 
   // 03 Agenda
   { path: 'agenda', cat: 'agenda', abbr: 'AG', isNew: true, title: () => tr('Mon agenda', 'My calendar'), short: () => tr('Mon agenda', 'My calendar'), description: () => tr('Votre agenda Outlook ou Gmail dans le logiciel : consultez, ajoutez et supprimez vos rendez-vous, avec vos échéances RH.', 'Your Outlook or Gmail calendar: view, add and delete events, with HR deadlines.'), keywords: 'calendrier rendez-vous outlook gmail google agenda planning', Component: load(() => import('./tools/AgendaTool'), 'AgendaTool') },
+  { path: 'veille', cat: 'agenda', abbr: 'VE', isNew: true, title: () => tr('Veille RH', 'HR watch'), description: () => tr('L’actualité RH de vos sources (sites officiels, presse, blogs, YouTube), à lire dans le logiciel, avec recherche et favoris.', 'HR news from your sources, read in the app.'), keywords: 'veille actualite news nouveautes juridique droit du travail youtube blog presse rss', Component: load(() => import('./tools/VeilleTool'), 'VeilleTool') },
   { path: 'echeances', cat: 'agenda', abbr: 'EC', isNew: true, title: () => tr('Échéances RH', 'HR deadlines'), description: () => tr('Fins de période d’essai et de CDD, entretiens professionnels, visites médicales : calculés pour chaque salarié.', 'Probation and fixed-term ends, reviews, medical visits: computed for each employee.'), keywords: 'echeance rappel periode essai cdd entretien professionnel visite medicale alerte date', Component: load(() => import('./tools/AgendaTool'), 'DeadlinesTool') },
 
   // 04 Organiser
