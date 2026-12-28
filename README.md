@@ -1,33 +1,38 @@
 # HR Ultimate
 
-**Le logiciel gratuit des ressources humaines, qui fonctionne entièrement sur votre ordinateur.**
+**Le logiciel gratuit des ressources humaines. Vos données RH restent sur votre ordinateur, Internet seulement quand vous le choisissez.**
 
 HR Ultimate est une application Windows gratuite et open source pensée pour les équipes RH. Elle réunit au même endroit :
 
-- **32 outils** : bulletins de paie par salarié, CV anonymes, courriers en série, caviardage, signature, calculateurs RH,
+- **33 outils** : bulletins de paie par salarié, CV anonymes, transcription d'entretien, courriers en série, caviardage, signature, calculateurs RH,
   et tous les outils PDF du quotidien (fusionner, diviser, convertir en Word, compresser…) ;
 - **44 modèles RH** prêts à remplir et modifiables (mails, lettres, documents) ;
-- **un agenda** qui affiche votre agenda Outlook ou Gmail et calcule les échéances RH de vos salariés.
+- **un agenda** qui affiche votre agenda Outlook ou Gmail et calcule les échéances RH de vos salariés ;
+- **les Actualités RH** de sources fiables (sites officiels, presse, blogs, YouTube), avec un récap de la semaine et un historique, et une **recherche approfondie** sur vos cas.
 
 L'interface est en français et en anglais. Anciennement « Ultimate PDF » / « RH Ultimate PDF ».
 
-## 🔒 Vos documents ne quittent jamais votre ordinateur
+## 🔒 Vos données RH restent sur votre ordinateur
 
 C'est le principe de base de l'application :
 
-- **Tout le traitement se fait en local**, sur votre poste. Aucun fichier, aucune donnée de salarié n'est envoyé
+- **Vos fichiers sont traités en local**, sur votre poste. Aucun document, aucune donnée de salarié n'est envoyé
   sur un serveur, ni chez nous ni chez une entreprise tierce. Il n'y a d'ailleurs aucun serveur : le projet n'en a pas.
 - **Pas de compte, pas d'inscription, pas de publicité, pas de statistiques d'utilisation.**
-- **Fonctionne hors ligne** : vous pouvez couper Internet, tous les outils et les modèles continuent de marcher.
-- L'application se connecte à Internet dans deux cas seulement :
+- **Les outils et les modèles marchent hors ligne** : vous pouvez couper Internet, ils continuent de fonctionner.
+- L'application se connecte à Internet seulement dans ces cas :
   - la **vérification des mises à jour** au démarrage, qui lit sur GitHub un petit fichier indiquant le numéro de la
     dernière version ;
   - l'**agenda**, uniquement si vous choisissez de connecter votre compte Google ou Microsoft. L'application lit alors
     votre agenda directement chez Google ou Microsoft, et n'y ajoute ou supprime que les rendez-vous que vous créez ou supprimez vous-même dans le logiciel. Rien ne passe par un autre serveur, et la clé
     de connexion est rangée dans le coffre-fort de Windows (Gestionnaire d'identification). Vous pouvez vous
-    déconnecter à tout moment.
+    déconnecter à tout moment ;
+  - les **Actualités RH** et la **Recherche approfondie**, qui lisent de l'information publique (sites officiels,
+    presse, blogs, YouTube). Vos fichiers ne sont jamais envoyés ; les articles sont gardés sur votre ordinateur ;
+  - l'**IA**, seulement si vous cliquez sur « Ouvrir dans Claude » ou « Ouvrir dans ChatGPT » : la demande est
+    préparée **sans les noms** et s'ouvre dans votre navigateur, avec votre propre compte. L'IA n'est jamais obligatoire.
 - Vos salariés suivis dans « Échéances RH », vos rendez-vous et vos modèles modifiés restent enregistrés sur votre ordinateur.
-- L'application est verrouillée par une politique de sécurité stricte qui l'empêche d'envoyer quoi que ce soit ailleurs.
+- L'application est verrouillée par une politique de sécurité stricte : elle ne peut lire que des pages web publiques, et n'envoie jamais vos fichiers.
 - Le code est public : n'importe qui peut vérifier ce qu'il fait.
 
 C'est ce qui permet de l'utiliser sans risque pour des documents confidentiels (paie, contrats, arrêts maladie,
@@ -54,6 +59,13 @@ qui ne viendrait pas de ce projet.
 | **Mon agenda** | Affiche votre agenda Outlook ou Gmail dans le logiciel, et vous permet d'y ajouter ou d'y supprimer des rendez-vous, en vue mois ou en liste, avec vos échéances et vos rendez-vous RH. Chaque échéance propose le modèle de courrier qui va avec. Export `.ics` pour l'ajouter à votre agenda. |
 | **Échéances RH** | Ajoutez vos salariés (date d'entrée, période d'essai, fin de CDD…) : l'application calcule les fins de période d'essai (avec le délai de prévenance), les fins de CDD, les entretiens professionnels (tous les 2 ans, bilan à 6 ans) et les visites médicales, et signale ce qui est en retard ou proche. |
 
+## 📰 S'informer
+
+| Espace | Ce qu'il fait |
+| --- | --- |
+| **Actualités RH** | Les nouveautés de 21 sources fiables (Service-Public, ministère du Travail, CNIL, Urssaf, jurisprudence sociale, presse RH, blogs, chaînes YouTube), à lire dans le logiciel. Récap de la semaine et du mois, historique complet gardé sur votre ordinateur, sujets suivis, favoris. Ajoutez ou supprimez vos propres sources. |
+| **Recherche approfondie** | Décrivez un cas dans votre entreprise ou un thème précis : le logiciel prépare les recherches sur Légifrance, Judilibre, Service-Public, les conventions collectives et vos Actualités RH. En option, un dossier rédigé par Claude ou ChatGPT, avec les noms remplacés avant l'envoi. |
+
 ## 📝 Modèles RH (44)
 
 Des mails, lettres et documents prêts à l'emploi, rangés en 8 thèmes : recrutement, intégration, contrat et période
@@ -64,13 +76,14 @@ d'essai, absences et congés, suivi et entretiens, discipline, départ, attestat
 - Le **texte se modifie directement dans le logiciel** (pas besoin d'ouvrir Word), et vous pouvez ajouter vos propres champs.
 - Copiez l'objet et le texte d'un mail, ou téléchargez la lettre en **PDF** ou en **Word**.
 
-## 🧰 Les outils (32)
+## 🧰 Les outils (33)
 
 ### Espace RH
 
 | Outil | Ce qu'il fait |
 | --- | --- |
 | **Bulletins de paie par salarié** | Découpez le PDF de paie en un fichier par salarié, nommé automatiquement, avec mot de passe si besoin. |
+| **Transcription d'entretien** | Importez la transcription Teams ou Word d'un entretien : le logiciel retire les tics de langage, met les questions en titres et en fait un compte rendu clair, à exporter en Word. Compte rendu rédigé par l'IA en option. |
 | **Anonymiser des CV** | Masquez nom, photo, âge, adresse et coordonnées de plusieurs CV d’un coup. |
 | **Courriers en série** | Un modèle + un tableau Excel = un document par salarié : attestations, convocations, avenants. |
 | **Comparer deux versions** | Voyez ce qui a changé entre deux versions d’un contrat ou du règlement intérieur. |
@@ -134,6 +147,8 @@ d'essai, absences et congés, suivi et entretiens, discipline, départ, attestat
 - Les PDF déjà protégés par un mot de passe ne peuvent pas être modifiés.
 - Agenda : la connexion Gmail est disponible pour les comptes ajoutés en test, en attendant la validation de Google. La connexion Outlook arrivera dans une prochaine mise à jour.
 - Les modèles et les calculs d'échéances suivent le Code du travail : vérifiez toujours votre convention collective.
+- Transcription : la transcription automatique d'un fichier audio et l'IA incluse sur le PC arrivent dans la prochaine version.
+- Actualités RH : certains articles (Google Actualités, sites payants) se lisent uniquement sur le site d'origine.
 - Application disponible pour Windows uniquement pour le moment.
 
 ---
