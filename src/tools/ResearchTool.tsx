@@ -130,7 +130,7 @@ export function ResearchTool() {
   return (
     <section className="tool tool-wide vl rs">
       <div className="vl-head">
-        <h1>{tr('Recherche approfondie', 'In-depth research')}</h1>
+        <h1>{tr('Recherche approfondie', 'In-depth research')}</h1><span className="pill pill-net" title={tr('Va chercher de l’information publique sur internet. Vos fichiers ne sont jamais envoyés.', 'Uses the internet for public information only.')}>{tr('Utilise internet', 'Uses the internet')}</span>
         <p className="muted">{tr('Un cas dans votre entreprise ou un thème très précis : le logiciel rassemble les textes officiels, la jurisprudence, votre convention collective et vos documents, et peut rédiger un dossier complet.', 'Research a case or a specific topic.')}</p>
       </div>
       <p className="tpl-note">{tr('Maquette : les liens de recherche fonctionnent déjà ; le dossier rédigé ci-dessous est un exemple de ce que produira l’IA.', 'Mock-up.')}</p>

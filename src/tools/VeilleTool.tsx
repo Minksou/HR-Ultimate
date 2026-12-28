@@ -577,7 +577,7 @@ export function VeilleTool() {
     <section className="tool tool-wide vl">
       <div className="vl-head">
         <div>
-          <h1>{tr('Actualités RH', 'HR news')}</h1>
+          <h1>{tr('Actualités RH', 'HR news')}</h1><span className="pill pill-net" title={tr('Va chercher de l’information publique sur internet. Vos fichiers ne sont jamais envoyés.', 'Uses the internet for public information only.')}>{tr('Utilise internet', 'Uses the internet')}</span>
           <p className="muted">{tr('L’actualité RH de vos sources, à lire directement ici : sites officiels, presse, blogs et chaînes YouTube.', 'HR news from your sources, read right here.')}</p>
         </div>
       </div>

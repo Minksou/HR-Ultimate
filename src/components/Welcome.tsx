@@ -43,7 +43,7 @@ export function Welcome({ onClose }: { onClose: () => void }) {
 
         {step === 0 && <>
           <h2>{tr('Bienvenue dans HR Ultimate', 'Welcome to HR Ultimate')}</h2>
-          <p className="muted">{tr('Votre quotidien RH, simplifié, au même endroit. Gratuit, et tout reste sur votre ordinateur : rien n’est envoyé sur internet sans que vous le décidiez.', '')}</p>
+          <p className="muted">{tr('Votre quotidien RH, simplifié, au même endroit. Gratuit, et vos données RH restent sur votre ordinateur : pas de compte, pas de serveur. Internet sert seulement quand vous le choisissez : actualités, recherches, IA par abonnement.', '')}</p>
           <ul className="wl-features">
             {FEATURES.map((f) => <li key={f.title}><span className="wl-ico">{f.icon}</span><div><strong>{f.title}</strong><span className="small muted">{f.text}</span></div></li>)}
           </ul>

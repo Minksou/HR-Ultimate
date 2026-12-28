@@ -1124,3 +1124,5 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .wl-test.v-rapide, .wl-test.v-correct, .wl-test.v-lent { border-style: solid; }
 .wl-choices { display: flex; flex-direction: column; gap: .5rem; }
 .wl-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .3rem; }
+.pill-net { background: color-mix(in srgb, var(--lavender) 45%, var(--paper)); border: 1px solid color-mix(in srgb, var(--lavender) 90%, var(--line-mid)); color: var(--ink); font-size: .78rem; font-weight: 600; margin-left: .6rem; vertical-align: middle; }
+.vl-head h1 { display: inline; }

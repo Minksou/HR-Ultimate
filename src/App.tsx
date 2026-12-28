@@ -138,7 +138,7 @@ function Sidebar({ route, open, onClose, onSearch, onFold }: { route: string; op
         </ul>
         <div className="side-foot">
           <a href="#/reglages" className={`side-settings${route.startsWith('reglages') ? ' active' : ''}`}><GearIcon /> {tr('Réglages', 'Settings')}</a>
-          <span>{tr('Gratuit · open source · hors ligne', 'Free · open source · offline')}</span>
+          <span>{tr('Gratuit · open source · vos données chez vous', 'Free · open source · your data stays with you')}</span>
         </div>
       </aside>
     </>
@@ -253,7 +253,7 @@ function Home({ onSearch }: { onSearch: () => void }) {
       <section className="home-hero">
         <div className="home-date">{dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</div>
         <h1>{hour < 18 ? tr('Bonjour', 'Hello') : tr('Bonsoir', 'Good evening')}, {tr('votre quotidien RH', 'your HR day')} <mark>{tr('simplifié', 'made simple')}</mark>.</h1>
-        <p className="lead">{tr('Agenda, échéances, veille, modèles et outils : tout ce qu’il faut pour les RH, au même endroit. Les données de vos salariés restent sur votre ordinateur.', 'Calendar, deadlines, news, templates and tools in one place. Your employees’ data stays on your computer.')}</p>
+        <p className="lead">{tr('Agenda, échéances, veille, modèles et outils : tout ce qu’il faut pour les RH, au même endroit. Vos données RH restent sur votre ordinateur, internet seulement quand vous le choisissez.', 'Calendar, deadlines, news, templates and tools in one place. Your employees’ data stays on your computer.')}</p>
         <button type="button" className="home-search" onClick={onSearch}>
           <SearchIcon /> <span className="grow">{tr('Que voulez-vous faire ? Anonymiser un CV, calculer un préavis…', 'What do you need? Anonymise a CV, compute a notice period…')}</span> <kbd>Ctrl K</kbd>
         </button>
@@ -364,13 +364,13 @@ function ToolPage({ tool }: { tool: Tool }) {
       {tool.cat !== 'agenda' && <div className="tool-meta">
         <Badge tool={tool} size="lg" />
         <div className="grow">
-          <div className="small strong">{catById(tool.cat).title()} · {tr('Outil local et gratuit', 'Free local tool')}</div>
+          <div className="small strong">{catById(tool.cat).title()} · {tr('Outil gratuit · vos fichiers restent sur votre PC', 'Free tool · your files stay on your PC')}</div>
         </div>
         <button type="button" className={`btn btn-icon${fav ? ' on' : ''}`} title={fav ? tr('Retirer des favoris', 'Remove from favorites') : tr('Ajouter aux favoris', 'Add to favorites')} onClick={() => setFavs(fav ? favs.filter((f) => f !== tool.path) : [...favs, tool.path])}>
           <StarIcon size={17} filled={fav} />
         </button>
         <a className="btn" href={`#/c/${tool.cat}`}>{tr('Outils similaires', 'Related')}</a>
-        <span className="pill pill-ok"><span className="dot" /> {tr('100 % gratuit · hors ligne', '100% free · offline')}</span>
+        <span className="pill pill-ok"><span className="dot" /> {tr('Hors ligne', 'Offline')}</span>
       </div>}
       <Suspense fallback={<p className="empty">{tr('Chargement…', 'Loading…')}</p>}><C /></Suspense>
     </div>
@@ -449,16 +449,16 @@ export function App() {
             ))}
           </nav>
           <button type="button" className="top-search" onClick={() => setPalette(true)}><SearchIcon /> <span>{tr('Rechercher', 'Search')}</span> <kbd>Ctrl K</kbd></button>
-          <span className="pill pill-ok top-pill"><span className="dot" /> {tr('Gratuit · Local', 'Free · Local')}</span>
+          <span className="pill pill-ok top-pill"><span className="dot" /> {tr('Gratuit · Vos données chez vous', 'Free · Your data stays with you')}</span>
           <button type="button" className="btn btn-icon" title={theme === 'dark' ? tr('Thème clair', 'Light theme') : tr('Thème sombre', 'Dark theme')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunIcon /> : <MoonIcon />}</button>
           <LangSwitcher lang={lang} onChange={changeLang} />
         </header>
         <UpdateBanner />
         <main key={route + lang}>{page}</main>
         <footer className="footer">
-          <p><strong>{brand()}</strong> {tr(`· ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles gratuits qui tournent sur votre appareil : rien n’est envoyé sur internet.`, `· ${TOOL_COUNT} free tools and ${TEMPLATE_COUNT} templates that run on your device: nothing is sent over the internet.`)}</p>
+          <p><strong>{brand()}</strong> {tr(`· ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles gratuits sur votre ordinateur. Vos données RH restent chez vous : internet seulement quand vous le choisissez (actualités, recherche, IA par abonnement).`, `· ${TOOL_COUNT} free tools and ${TEMPLATE_COUNT} templates that run on your device: nothing is sent over the internet.`)}</p>
           <p className="footer-links">{CATEGORIES.map((c) => <a key={c.id} href={`#/c/${c.id}`}>{c.title()} ({c.id === 'modeles' ? TEMPLATE_COUNT : toolsIn(c.id).length})</a>)}</p>
-          <p className="muted small"><span className="dot" /> {tr('100 % gratuit · fonctionne hors ligne · open source', '100% free · works offline · open source')}</p>
+          <p className="muted small"><span className="dot" /> {tr('100 % gratuit · la plupart des outils marchent hors ligne · open source', '100% free · most tools work offline · open source')}</p>
         </footer>
       </div>
       <SavedToast />
