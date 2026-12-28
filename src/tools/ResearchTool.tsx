@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { tr } from '../lib/i18n';
-import { AiAction } from '../components/AiAction';
-import { ALL_ITEMS, BUILTIN_SOURCES, matches } from '../lib/veille';
+import { AiAction, AiText } from '../components/AiAction';
+import { BUILTIN_SOURCES, matches } from '../lib/veille';
+import { activeSources, useVeille } from '../lib/veilleStore';
 
 /**
  * Recherche approfondie (MAQUETTE).
@@ -103,27 +104,28 @@ export function ResearchTool() {
   const [pRole, setPRole] = useState('Salarié');
   const [where, setWhere] = useState<string[]>(['loi', 'juris', 'fiches', 'ccn', 'veille', 'web']);
   const [ran, setRan] = useState(false);
-  const [ai, setAi] = useState(false);
+  const [ai, setAi] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved[]>(() => read(K_SAVED, []));
   useEffect(() => { if (keepCtx) write(K_CTX, ctx); }, [ctx, keepCtx]);
 
   const kw = keywords(question);
   const ctxLine = [ctx.sector, ctx.ccn, ctx.size, ctx.region].filter(Boolean).join(' · ');
   const anon = useMemo(() => pseudonymize(`${question}${ctxLine ? `\n\nContexte : ${ctxLine}` : ''}`, people), [question, ctxLine, people]);
+  const { items: veilleItems } = useVeille();
   const veilleHits = useMemo(() => {
     const words = kw.split(' ').filter((w) => w.length > 5 && !['travail', 'salarie', 'salariee', 'employeur'].includes(w.normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
-    return words.length ? ALL_ITEMS.map((it) => ({ it, n: words.filter((w) => matches(it, w)).length })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 5).map((x) => x.it) : [];
-  }, [kw]);
+    return words.length ? veilleItems.map((it) => ({ it, n: words.filter((w) => matches(it, w)).length })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 5).map((x) => x.it) : [];
+  }, [kw, veilleItems]);
 
   const run = () => {
     if (!question.trim()) return;
-    setRan(true); setAi(false);
+    setRan(true); setAi(null);
     const entry: Saved = { id: String(Date.now()), date: new Date().toISOString().slice(0, 10), question, ctx, people };
     const next = [entry, ...saved.filter((x) => x.question !== question)].slice(0, 20);
     setSaved(next); write(K_SAVED, next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const load = (e: { question: string; ctx: Context; people: Person[] }) => { setQuestion(e.question); setCtx(e.ctx); setPeople(e.people); setRan(false); setAi(false); };
+  const load = (e: { question: string; ctx: Context; people: Person[] }) => { setQuestion(e.question); setCtx(e.ctx); setPeople(e.people); setRan(false); setAi(null); };
   const addPerson = () => { if (!pName.trim()) return; setPeople([...people, { name: pName.trim(), role: pRole.trim() || 'Personne' }]); setPName(''); };
   const restore = (t: string) => anon.map.reduce((acc, p) => acc.split(p.alias).join(p.name), t);
 
@@ -133,8 +135,7 @@ export function ResearchTool() {
         <h1>{tr('Recherche approfondie', 'In-depth research')}</h1><span className="pill pill-net" title={tr('Va chercher de l’information publique sur internet. Vos fichiers ne sont jamais envoyés.', 'Uses the internet for public information only.')}>{tr('Utilise internet', 'Uses the internet')}</span>
         <p className="muted">{tr('Un cas dans votre entreprise ou un thème très précis : le logiciel rassemble les textes officiels, la jurisprudence, votre convention collective et vos documents, et peut rédiger un dossier complet.', 'Research a case or a specific topic.')}</p>
       </div>
-      <p className="tpl-note">{tr('Maquette : les liens de recherche fonctionnent déjà ; le dossier rédigé ci-dessous est un exemple de ce que produira l’IA.', 'Mock-up.')}</p>
-
+      
       <div className="rs-layout">
         <div className="rs-form">
           <div className="seg rs-mode">
@@ -245,66 +246,31 @@ export function ResearchTool() {
                   );
                 })}
               </div>
-              <p className="muted small">{tr('Dans la version finale, les résultats de chaque site s’afficheront directement ici, classés et dédoublonnés.', 'In the final version, results show here directly.')}</p>
+              <p className="muted small">{tr('Chaque lien ouvre directement la recherche sur le site concerné, avec vos mots-clés.', 'Each link opens the search on that site.')}</p>
 
               {where.includes('veille') && (
                 <>
                   <h3 className="rs-h3">{tr('Dans vos Actualités RH', 'In your HR news')}</h3>
-                  {veilleHits.length ? <ul className="rs-hits">{veilleHits.map((it) => <li key={it.id}><a href={it.url} target="_blank" rel="noreferrer">{it.title}</a><span className="muted small">{BUILTIN_SOURCES.find((s) => s.id === it.sourceId)?.name} · {new Date(`${it.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span></li>)}</ul> : <p className="muted small">{tr('Rien de lié dans l’historique pour l’instant.', 'Nothing related yet.')}</p>}
+                  {veilleHits.length ? <ul className="rs-hits">{veilleHits.map((it) => <li key={it.id}><a href={it.url} target="_blank" rel="noreferrer">{it.title}</a><span className="muted small">{activeSources().find((s) => s.id === it.sourceId)?.name} · {new Date(`${it.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span></li>)}</ul> : <p className="muted small">{tr('Rien de lié dans l’historique pour l’instant.', 'Nothing related yet.')}</p>}
                 </>
               )}
 
               <div className="rs-ai">
                 <div className="rs-ai-head">
-                  <div><strong>{tr('Dossier rédigé par l’IA', 'AI-written file')}</strong> <span className="rs-paid">{tr('IA incluse ou votre abonnement', 'Built-in AI or your subscription')}</span><p className="muted small">{tr('Une réponse structurée, adaptée à votre entreprise, avec chaque source citée. Pour un cas juridique difficile, votre abonnement Claude donnera le meilleur résultat.', 'Structured answer.')}</p></div>
+                  <div><strong>{tr('Dossier rédigé par l’IA', 'AI-written file')}</strong> <span className="rs-paid">{tr('Avec votre compte Claude ou ChatGPT', 'With your Claude or ChatGPT account')}</span><p className="muted small">{tr('Une réponse structurée, adaptée à votre entreprise, avec chaque source citée. Pour un cas juridique difficile, votre abonnement Claude donnera le meilleur résultat.', 'Structured answer.')}</p></div>
                 </div>
-                <AiAction label={tr('Rédiger le dossier', 'Write the file')} onRun={() => setAi(true)} prompt={() => `Cas RH à analyser (droit du travail français). Donne les règles applicables, la jurisprudence utile, les options et une recommandation, en citant chaque source.\n\n${anon.out}`} />
+                <AiAction onPasted={setAi} prompt={() => `Cas RH à analyser (droit du travail français). Donne les règles applicables, la jurisprudence utile, les options et une recommandation, en citant chaque source.\n\n${anon.out}`} />
                 <div>
                 </div>
-                {ai && <AiReport restore={restore} />}
+                {ai && <article className="rs-report">
+                  <p className="tpl-note small">{tr('Réponse de l’IA, avec les vrais noms remis à leur place. À vérifier : ce n’est pas un avis juridique.', 'AI answer. Check it.')}</p>
+                  <AiText text={restore(ai)} />
+                </article>}
               </div>
             </>
           )}
         </div>
       </div>
     </section>
-  );
-}
-
-/** Exemple de dossier rédigé (maquette), sur le cas d'exemple. Les alias sont remis en noms réels à l'affichage. */
-function AiReport({ restore }: { restore: (t: string) => string }) {
-  const R = (t: string) => restore(t);
-  return (
-    <article className="rs-report">
-      <p className="tpl-note small">{tr('Exemple de dossier, rédigé pour la maquette sur le cas d’exemple. À vérifier : ce n’est pas un avis juridique.', 'Sample.')}</p>
-      <h3>{tr('En résumé', 'Summary')}</h3>
-      <p>{R('La demande de Salariée A peut s’appuyer sur le congé de proche aidant, que l’employeur ne peut en principe pas refuser, et qui peut être pris à temps partiel avec votre accord [1]. Une alternative est une convention de forfait jours réduit, négociée par avenant [2].')}</p>
-      <h3>{tr('Ce que disent les textes', 'What the law says')}</h3>
-      <ul>
-        <li>{R('Congé de proche aidant : accessible pour accompagner un proche en perte d’autonomie ou handicapé ; sa transformation en temps partiel suppose l’accord de l’employeur [1].')}</li>
-        <li>{R('Pendant le congé, Salariée A peut demander l’allocation journalière du proche aidant (AJPA) versée par la CAF [3].')}</li>
-        <li>{R('Forfait jours : un nombre de jours inférieur au plafond peut être convenu ; la rémunération est alors proratisée [2].')}</li>
-      </ul>
-      <h3>{tr('Votre convention collective', 'Your collective agreement')}</h3>
-      <p>{R('Vérifiez dans la convention Syntec les règles propres aux salariés en forfait jours et aux congés pour raisons familiales [4].')}</p>
-      <h3>{tr('Points d’attention', 'Watch out')}</h3>
-      <ul>
-        <li>{R('Répondre par écrit dans les délais prévus, en motivant un éventuel refus de temps partiel.')}</li>
-        <li>{R('Prévoir avec Manager B la répartition de la charge de travail pendant la période.')}</li>
-      </ul>
-      <h3>{tr('Prochaines étapes', 'Next steps')}</h3>
-      <ol>
-        <li>{R('Recevoir Salariée A pour préciser la durée et la forme souhaitées.')}</li>
-        <li>{R('Choisir entre congé de proche aidant à temps partiel et avenant de forfait réduit.')}</li>
-        <li>{tr('Utiliser le modèle de courrier adapté dans Modèles › Absences et congés.', 'Use the matching template.')}</li>
-      </ol>
-      <h3>{tr('Sources', 'Sources')}</h3>
-      <ol className="rs-sources">
-        <li><a href="https://www.legifrance.gouv.fr/search/all?query=cong%C3%A9%20de%20proche%20aidant" target="_blank" rel="noreferrer">Code du travail, articles L3142-16 et suivants (congé de proche aidant) — Légifrance</a></li>
-        <li><a href="https://www.legifrance.gouv.fr/search/all?query=forfait%20jours%20r%C3%A9duit" target="_blank" rel="noreferrer">Code du travail, forfait annuel en jours — Légifrance</a></li>
-        <li><a href="https://entreprendre.service-public.gouv.fr/recherche?keyword=proche%20aidant" target="_blank" rel="noreferrer">Allocation journalière du proche aidant — Service-Public</a></li>
-        <li><a href="https://www.legifrance.gouv.fr/search/kali?query=syntec" target="_blank" rel="noreferrer">Convention collective Syntec (IDCC 1486) — Légifrance</a></li>
-      </ol>
-    </article>
   );
 }

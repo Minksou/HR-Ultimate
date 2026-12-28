@@ -1,3 +1,4 @@
+import { openWeb } from './files';
 import { useEffect, useState } from 'react';
 
 /**
@@ -38,5 +39,5 @@ export const recommended = (ram = deviceRam()) => (ram >= 32 ? 'conseille' : ram
 export async function openInAssistant(provider: AiSettings['provider'], prompt: string) {
   try { await navigator.clipboard.writeText(prompt); } catch { /* ignoré */ }
   const q = encodeURIComponent(prompt.length > 6000 ? 'Je colle ci-dessous un texte préparé par HR Ultimate.' : prompt);
-  window.open(provider === 'claude' ? `https://claude.ai/new?q=${q}` : `https://chatgpt.com/?q=${q}`, '_blank', 'noopener');
+  await openWeb(provider === 'claude' ? `https://claude.ai/new?q=${q}` : `https://chatgpt.com/?q=${q}`);
 }

@@ -16,6 +16,17 @@ import '@fontsource/inter/latin-800.css';
 import '@fontsource/jetbrains-mono/latin-500.css';
 import './styles.css';
 import { initialTheme } from './lib/prefs';
+import { isDesktopApp, openWeb } from './lib/files';
+
+// Dans l'application de bureau, les liens vers des sites s'ouvrent dans le navigateur de l'ordinateur
+if (isDesktopApp()) {
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a || !/^https?:/i.test(a.href) || e.defaultPrevented) return;
+    e.preventDefault();
+    void openWeb(a.href);
+  });
+}
 
 // Thème appliqué avant le premier affichage, pour éviter un flash blanc
 document.documentElement.dataset.theme = initialTheme();

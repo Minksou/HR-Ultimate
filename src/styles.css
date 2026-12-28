@@ -675,7 +675,7 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .vl-reader h2 { margin: .2rem 0 1rem; font-size: 1.6rem; line-height: 1.2; }
 .vl-body { font-size: 1.02rem; line-height: 1.65; max-width: 68ch; }
 .vl-body h3 { margin: 1.3rem 0 .3rem; font-size: 1.1rem; }
-.vl-player { aspect-ratio: 16 / 9; background: #111; color: #ddd; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; margin-bottom: 1rem; }
+.vl-player { aspect-ratio: 16 / 9; background: #111 center / cover no-repeat; text-decoration: none; color: #ddd; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; margin-bottom: 1rem; }
 .vl-play { width: 64px; height: 44px; border-radius: 12px; background: #e5322d; color: #fff; display: grid; place-items: center; font-size: 1.3rem; }
 .vl-paywall { margin-top: 1rem; border: 1px dashed var(--line-mid); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; background: color-mix(in srgb, var(--yellow) 18%, var(--surface)); }
 .vl-demo { margin-top: 1.5rem; }
@@ -1126,3 +1126,12 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .wl-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .3rem; }
 .pill-net { background: color-mix(in srgb, var(--lavender) 45%, var(--paper)); border: 1px solid color-mix(in srgb, var(--lavender) 90%, var(--line-mid)); color: var(--ink); font-size: .78rem; font-weight: 600; margin-left: .6rem; vertical-align: middle; }
 .vl-head h1 { display: inline; }
+
+/* Actualités RH : état de la mise à jour */
+.vl-status { display: flex; align-items: center; gap: .75rem; margin: -.25rem 0 1rem; }
+.vl-warn { color: #b4532a; }
+.vl-more { justify-content: center; margin-top: 1rem; }
+.vl-player .small { background: rgba(0,0,0,.55); padding: .2rem .6rem; border-radius: 6px; }
+.vl-soon { font-size: .72rem; font-weight: 600; padding: .12rem .5rem; border-radius: 999px; background: var(--tile, #efe9df); color: var(--muted, #6b645b); border: 1px dashed currentColor; white-space: nowrap; }
+.ai-who { font: inherit; padding: .1rem .3rem; border-radius: 6px; }
+.ts-soon p { margin: .3rem 0 .6rem; }

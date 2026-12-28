@@ -1,39 +1,57 @@
 import { useState } from 'react';
-import { LOCAL_MODELS, openInAssistant, useAi } from '../lib/ai';
+import { openInAssistant, useAi } from '../lib/ai';
 import { tr } from '../lib/i18n';
 
 /**
- * Bouton IA commun : IA incluse (si activée), sinon lien vers les Réglages ;
- * et, si l'option est cochée, « Ouvrir dans Claude / ChatGPT » + zone pour recoller la réponse.
+ * Bouton IA commun (version 0.7) : « Ouvrir dans Claude / ChatGPT » avec votre abonnement.
+ * La demande, sans les noms, est copiée et le site s'ouvre ; on recolle ensuite la réponse ici.
+ * L'IA incluse sur le PC arrive dans la version suivante.
  */
-export function AiAction({ label, prompt, onRun, onPasted }: { label: string; prompt: () => string; onRun: () => void; onPasted?: (text: string) => void }) {
-  const [ai] = useAi();
-  const [busy, setBusy] = useState(false);
+export function AiAction({ prompt, onPasted }: { prompt: () => string; onPasted: (text: string) => void }) {
+  const [ai, setAi] = useAi();
   const [pasting, setPasting] = useState(false);
   const [paste, setPaste] = useState('');
-  const model = LOCAL_MODELS.find((m) => m.id === ai.local);
-  const run = () => { setBusy(true); window.setTimeout(() => { setBusy(false); onRun(); }, 1400); };
-  const who = ai.provider === 'claude' ? 'Claude' : 'ChatGPT';
+  const [copied, setCopied] = useState(false);
+  const who = ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude';
+  const copy = async () => { setPasting(true); try { await navigator.clipboard.writeText(prompt()); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* presse-papiers indisponible */ } };
+  if (!ai.subscription) return <p className="small muted ai-action-note">{tr('L’IA est désactivée.', 'AI is off.')} <a href="#/reglages/ia">{tr('L’activer dans les Réglages', 'Turn it on in Settings')}</a></p>;
   return (
     <div className="ai-action">
       <div className="ai-action-row">
-        {model
-          ? <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={run}>{busy ? tr('L’IA rédige sur votre PC…', 'Writing…') : label}</button>
-          : <a className="btn btn-primary btn-sm" href="#/reglages/ia">{tr('Activer l’IA incluse (gratuit)', 'Turn on the built-in AI')}</a>}
-        {ai.subscription && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { openInAssistant(ai.provider, prompt()); setPasting(true); }}>{tr(`Ouvrir dans ${who}`, `Open in ${who}`)}</button>}
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => { void openInAssistant(ai.provider, prompt()); setPasting(true); }}>{tr(`Ouvrir dans ${who}`, `Open in ${who}`)}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>{copied ? tr('Demande copiée', 'Copied') : tr('Copier la demande', 'Copy the request')}</button>
+        <span className="small muted">{tr('Avec', 'With')}{' '}
+          <select className="ai-who" value={ai.provider} onChange={(e) => setAi({ ...ai, provider: e.target.value as 'claude' | 'chatgpt' })}>
+            <option value="claude">Claude</option>
+            <option value="chatgpt">ChatGPT</option>
+          </select>
+        </span>
       </div>
       <p className="small muted ai-action-note">
-        {model ? tr(`IA incluse : ${model.name}, sur votre PC, ${model.speed}. Rien n’est envoyé.`, 'Built-in AI on your PC.') : tr('L’IA incluse est gratuite et tourne sur votre PC. Elle s’active une fois dans les Réglages.', 'Free built-in AI.')}
-        {ai.subscription && tr(` Avec votre abonnement ${who} : le texte, sans les noms, est copié et ${who} s’ouvre.`, '')}
+        {tr(`Utilise votre compte ${who} (gratuit ou abonnement). La demande, sans les noms, est copiée et ${who} s’ouvre : si elle n’apparaît pas, collez-la avec Ctrl+V. Recopiez ensuite la réponse ici. L’IA incluse sur votre PC arrive dans la prochaine version.`, `Uses your ${who} account.`)}
       </p>
       {pasting && <div className="ai-paste">
         <label className="small strong">{tr(`Collez ici la réponse de ${who} :`, `Paste ${who}'s answer:`)}</label>
         <textarea className="rs-question" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} />
         <div className="ai-action-row">
-          <button type="button" className="btn btn-primary btn-sm" disabled={!paste.trim()} onClick={() => { onPasted ? onPasted(paste) : onRun(); setPasting(false); }}>{tr('Mettre en forme', 'Format')}</button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={!paste.trim()} onClick={() => { onPasted(paste.trim()); setPasting(false); setPaste(''); }}>{tr('Mettre en forme', 'Format')}</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPasting(false)}>{tr('Annuler', 'Cancel')}</button>
         </div>
       </div>}
     </div>
   );
+}
+
+/** Affiche une réponse d'IA écrite en Markdown simple (titres, listes, gras). */
+export function AiText({ text }: { text: string }) {
+  const inline = (s: string) => s.split(/(\*\*[^*]+\*\*)/).map((p, i) => (p.startsWith('**') && p.endsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong> : p));
+  return <>{text.split('\n').map((l, i) => {
+    const t = l.trim();
+    if (!t || /^-{3,}$/.test(t)) return null;
+    if (/^#\s/.test(t)) return <h2 key={i}>{inline(t.replace(/^#\s+/, ''))}</h2>;
+    if (/^#{2,}\s/.test(t)) return <h3 key={i}>{inline(t.replace(/^#+\s+/, ''))}</h3>;
+    if (/^[-*•]\s/.test(t)) return <li key={i}>{inline(t.replace(/^[-*•]\s+/, ''))}</li>;
+    if (/^\d+[.)]\s/.test(t)) return <li key={i} className="ai-num">{inline(t)}</li>;
+    return <p key={i}>{inline(t)}</p>;
+  })}</>;
 }

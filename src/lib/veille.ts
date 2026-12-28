@@ -13,16 +13,16 @@ export type SourceKind = 'officiel' | 'presse' | 'blog' | 'youtube';
 
 export interface ThemeDef { id: Theme; label: string; color: string; custom?: boolean; keywords?: string }
 export const THEMES: ThemeDef[] = [
-  { id: 'droit', label: 'Droit du travail', color: 'var(--coral)' },
-  { id: 'paie', label: 'Paie et URSSAF', color: 'var(--yellow)' },
-  { id: 'recrutement', label: 'Recrutement', color: 'var(--blue)' },
-  { id: 'qvt', label: 'QVT et santé', color: 'var(--mint)' },
-  { id: 'formation', label: 'Formation', color: 'var(--lavender)' },
-  { id: 'management', label: 'Management', color: 'var(--blue)' },
-  { id: 'cse', label: 'CSE et dialogue social', color: 'var(--coral)' },
-  { id: 'protection', label: 'Retraite et prévoyance', color: 'var(--yellow)' },
-  { id: 'egalite', label: 'Égalité et handicap', color: 'var(--lavender)' },
-  { id: 'rgpd', label: 'Données et RGPD', color: 'var(--mint)' },
+  { id: 'droit', label: 'Droit du travail', color: 'var(--coral)', keywords: 'droit du travail, licenciement, rupture conventionnelle, contrat, cdd, cdi, démission, prud, cassation, code du travail, période d’essai, préavis, sanction, faute, harcèlement, temps de travail, forfait jours, heures supplémentaires, télétravail' },
+  { id: 'paie', label: 'Paie et URSSAF', color: 'var(--yellow)', keywords: 'paie, urssaf, cotisation, smic, salaire, bulletin, dsn, net, brut, prime, indemnité, titre-restaurant, taxe, exonération, avantage en nature' },
+  { id: 'recrutement', label: 'Recrutement', color: 'var(--blue)', keywords: 'recrutement, recruter, candidat, embauche, entretien, offre d’emploi, sourcing, onboarding, intégration, marque employeur, alternance, stage' },
+  { id: 'qvt', label: 'QVT et santé', color: 'var(--mint)', keywords: 'qvt, qvct, santé, sécurité, risques psychosociaux, rps, burn-out, stress, prévention, accident du travail, maladie professionnelle, bien-être, inrs, médecine du travail' },
+  { id: 'formation', label: 'Formation', color: 'var(--lavender)', keywords: 'formation, compétences, cpf, opco, plan de développement, apprentissage, certification, entretien professionnel, reconversion' },
+  { id: 'management', label: 'Management', color: 'var(--blue)', keywords: 'management, manager, leadership, équipe, drh, engagement, feedback, organisation, transformation, ia' },
+  { id: 'cse', label: 'CSE et dialogue social', color: 'var(--coral)', keywords: 'cse, élus, représentants du personnel, dialogue social, négociation, accord collectif, syndicat, convention collective, nao' },
+  { id: 'protection', label: 'Retraite et prévoyance', color: 'var(--yellow)', keywords: 'retraite, prévoyance, mutuelle, complémentaire santé, arrêt maladie, indemnités journalières, invalidité, assurance chômage' },
+  { id: 'egalite', label: 'Égalité et handicap', color: 'var(--lavender)', keywords: 'égalité, index, handicap, agefiph, discrimination, diversité, inclusion, parité, rqth, femmes' },
+  { id: 'rgpd', label: 'Données et RGPD', color: 'var(--mint)', keywords: 'rgpd, cnil, données personnelles, vidéosurveillance, cybersécurité, données, intelligence artificielle' },
 ];
 
 export const KIND_LABEL: Record<SourceKind, string> = { officiel: 'Officiel', presse: 'Presse RH', blog: 'Blog', youtube: 'YouTube' };
@@ -37,6 +37,10 @@ export interface Source {
   builtin?: boolean;
   /** Une partie des articles est réservée aux abonnés. */
   paywall?: boolean;
+  /** Adresse du flux RSS/Atom (ou recherche Google Actualités) ; trouvée toute seule pour les sources ajoutées. */
+  feed?: string;
+  /** Site très généraliste : on ne garde que les articles qui parlent de RH. */
+  filter?: boolean;
 }
 
 export interface Item {
@@ -51,36 +55,37 @@ export interface Item {
   video?: { minutes: number };
   /** Article en partie réservé aux abonnés : seul le début est lisible. */
   truncated?: boolean;
+  /** Le flux ne donne que le début : le texte complet se lit sur la page de l'article. */
+  partial?: boolean;
   url: string;
 }
 
 export const BUILTIN_SOURCES: Source[] = [
   // Officiel
-  { id: 'service-public', name: 'Service-Public.fr (Entreprendre)', kind: 'officiel', url: 'https://entreprendre.service-public.gouv.fr/actualites', themes: ['droit', 'paie', 'protection'], builtin: true },
-  { id: 'travail-gouv', name: 'Ministère du Travail', kind: 'officiel', url: 'https://travail-emploi.gouv.fr/actualites', themes: ['droit', 'formation', 'egalite'], builtin: true },
-  { id: 'urssaf', name: 'Urssaf', kind: 'officiel', url: 'https://www.urssaf.fr/accueil/actualites.html', themes: ['paie', 'protection'], builtin: true },
-  { id: 'cnil', name: 'CNIL', kind: 'officiel', url: 'https://www.cnil.fr/fr/actualites', themes: ['rgpd', 'recrutement'], builtin: true },
-  { id: 'inrs', name: 'INRS (santé et sécurité au travail)', kind: 'officiel', url: 'https://www.inrs.fr/actualites.html', themes: ['qvt'], builtin: true },
-  { id: 'france-travail', name: 'France Travail – Employeurs', kind: 'officiel', url: 'https://www.francetravail.fr/employeur', themes: ['recrutement', 'formation'], builtin: true },
-  { id: 'cassation', name: 'Cour de cassation – Chambre sociale', kind: 'officiel', url: 'https://www.courdecassation.fr', themes: ['droit', 'cse'], builtin: true },
-  { id: 'agefiph', name: 'Agefiph', kind: 'officiel', url: 'https://www.agefiph.fr/actualites', themes: ['egalite'], builtin: true },
+  { id: 'service-public', name: 'Service-Public.fr (Entreprendre)', kind: 'officiel', url: 'https://entreprendre.service-public.gouv.fr/actualites', themes: ['droit', 'paie', 'protection'], feed: 'https://www.service-public.gouv.fr/abonnements/rss/actu-actu-pro.rss', builtin: true },
+  { id: 'travail-gouv', name: 'Ministère du Travail', kind: 'officiel', url: 'https://travail-emploi.gouv.fr/actualites', themes: ['droit', 'formation', 'egalite'], feed: 'https://travail-emploi.gouv.fr/rss.xml', builtin: true },
+  { id: 'urssaf', name: 'Urssaf', kind: 'officiel', url: 'https://www.urssaf.fr/accueil/actualites.html', themes: ['paie', 'protection'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=site%3Aurssaf.fr%20when%3A30d', filter: true, builtin: true },
+  { id: 'cnil', name: 'CNIL', kind: 'officiel', url: 'https://www.cnil.fr/fr/actualites', themes: ['rgpd', 'recrutement'], feed: 'https://www.cnil.fr/rss', builtin: true },
+  { id: 'inrs', name: 'INRS (santé et sécurité au travail)', kind: 'officiel', url: 'https://www.inrs.fr/actualites.html', themes: ['qvt'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=site%3Ainrs.fr%20when%3A30d', filter: true, builtin: true },
+  { id: 'france-travail', name: 'France Travail – actualité employeurs', kind: 'officiel', url: 'https://www.francetravail.fr/employeur', themes: ['recrutement', 'formation'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%22France%20Travail%22%20employeurs%20when%3A30d', builtin: true },
+  { id: 'cassation', name: 'Jurisprudence sociale (Cour de cassation)', kind: 'officiel', url: 'https://www.courdecassation.fr/recherche-judilibre?search_api_fulltext=&chamber[]=soc', themes: ['droit', 'cse'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%22chambre%20sociale%22%20%22Cour%20de%20cassation%22%20when%3A30d', builtin: true },
+  { id: 'agefiph', name: 'Handicap et emploi (Agefiph, OETH)', kind: 'presse', url: 'https://www.agefiph.fr/actualites', themes: ['egalite'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%28Agefiph%20OR%20OETH%20OR%20%22travailleurs%20handicap%C3%A9s%22%29%20employeur%20when%3A30d', filter: true, builtin: true },
   // Presse RH
-  { id: 'actuel-rh', name: 'ActuEL RH', kind: 'presse', url: 'https://www.actuel-rh.fr', themes: ['droit', 'paie', 'management'], builtin: true, paywall: true },
-  { id: 'village-justice', name: 'Village de la Justice', kind: 'presse', url: 'https://www.village-justice.com/articles/droit-travail', themes: ['droit', 'cse'], builtin: true },
-  { id: 'legisocial', name: 'Legisocial', kind: 'presse', url: 'https://www.legisocial.fr', themes: ['paie', 'droit', 'protection'], builtin: true },
-  { id: 'tissot', name: 'Éditions Tissot', kind: 'presse', url: 'https://www.editions-tissot.fr/actualite', themes: ['droit', 'cse', 'qvt'], builtin: true, paywall: true },
-  { id: 'myrhline', name: 'myRHline', kind: 'presse', url: 'https://myrhline.com', themes: ['recrutement', 'management', 'formation'], builtin: true },
-  { id: 'rhmag', name: 'RHmag', kind: 'presse', url: 'https://rhmag.fr', themes: ['management', 'qvt'], builtin: true },
-  { id: 'wttj', name: 'Welcome to the Jungle – Pros', kind: 'presse', url: 'https://www.welcometothejungle.com/fr/collections/welcome-for-pros-fr', themes: ['recrutement', 'management'], builtin: true },
+  { id: 'actuel-rh', name: 'ActuEL RH', kind: 'presse', url: 'https://www.actuel-rh.fr', themes: ['droit', 'paie', 'management'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=site%3Aactuel-rh.fr%20when%3A30d', builtin: true, paywall: true },
+  { id: 'village-justice', name: 'Village de la Justice', kind: 'presse', url: 'https://www.village-justice.com/articles/droit-travail', themes: ['droit', 'cse'], feed: 'https://www.village-justice.com/articles/spip.php?page=backend', filter: true, builtin: true },
+  { id: 'legisocial', name: 'Legisocial', kind: 'presse', url: 'https://www.legisocial.fr', themes: ['paie', 'droit', 'protection'], feed: 'https://www.legisocial.fr/rss.xml', builtin: true },
+  { id: 'tissot', name: 'Éditions Tissot', kind: 'presse', url: 'https://www.editions-tissot.fr/actualite', themes: ['droit', 'cse', 'qvt'], feed: 'https://www.editions-tissot.fr/actualite/feeds/droit-du-travail/last_news.atom', builtin: true, paywall: true },
+  { id: 'myrhline', name: 'myRHline', kind: 'presse', url: 'https://myrhline.com', themes: ['recrutement', 'management', 'formation'], feed: 'https://myrhline.com/feed/', builtin: true },
+  { id: 'rhmag', name: 'RHmag', kind: 'presse', url: 'https://rhmag.fr', themes: ['management', 'qvt'], feed: 'https://rhmag.fr/feed/', builtin: true },
+  { id: 'wttj', name: 'Welcome to the Jungle – Pros', kind: 'presse', url: 'https://www.welcometothejungle.com/fr/collections/welcome-for-pros-fr', themes: ['recrutement', 'management'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=site%3Awelcometothejungle.com/fr/articles%20when%3A30d', builtin: true },
   // Blogs
-  { id: 'parlons-rh', name: 'Parlons RH', kind: 'blog', url: 'https://www.parlonsrh.com', themes: ['recrutement', 'qvt', 'management'], builtin: true },
-  { id: 'focus-rh', name: 'Focus RH', kind: 'blog', url: 'https://www.focusrh.com', themes: ['recrutement', 'formation', 'qvt'], builtin: true },
-  { id: 'blog-rh', name: 'Blog RH', kind: 'blog', url: 'https://www.blog-rh.com', themes: ['droit', 'paie', 'management'], builtin: true },
-  { id: 'culture-rh', name: 'Culture RH', kind: 'blog', url: 'https://culture-rh.com', themes: ['formation', 'droit'], builtin: true },
+  { id: 'parlons-rh', name: 'Parlons RH', kind: 'blog', url: 'https://www.parlonsrh.com', themes: ['recrutement', 'qvt', 'management'], feed: 'https://www.parlonsrh.com/feed/', builtin: true },
+  { id: 'focus-rh', name: 'Focus RH', kind: 'blog', url: 'https://www.focusrh.com', themes: ['recrutement', 'formation', 'qvt'], feed: 'https://www.focusrh.com/rss.xml', builtin: true },
+  { id: 'blog-rh', name: 'Blog RH', kind: 'blog', url: 'https://www.blog-rh.com', themes: ['droit', 'paie', 'management'], feed: 'https://www.blog-rh.com/feed/', builtin: true },
+  { id: 'culture-rh', name: 'Culture RH', kind: 'blog', url: 'https://culture-rh.com', themes: ['formation', 'droit'], feed: 'https://culture-rh.com/feed/', builtin: true },
   // YouTube
-  { id: 'yt-travail', name: 'Ministère du Travail (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@MinistereTravail', themes: ['droit', 'formation'], builtin: true },
-  { id: 'yt-urssaf', name: 'Urssaf (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@urssaf', themes: ['paie'], builtin: true },
-  { id: 'yt-inrs', name: 'INRS (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@INRSfrance', themes: ['qvt'], builtin: true },
+  { id: 'yt-travail', name: 'Ministère du Travail (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@ministeredutravail', themes: ['droit', 'formation'], feed: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfQpT8ebZlk8PndKVNTiAvA', builtin: true },
+  { id: 'yt-inrs', name: 'INRS (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@INRSfrance', themes: ['qvt'], feed: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCAChfMGhZCNh7fV0N33NW1g', builtin: true },
 ];
 
 const P = (s: string) => s.trim();

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { downloadBlob } from '../lib/files';
 import { tr } from '../lib/i18n';
-import { AiAction } from '../components/AiAction';
+import { AiAction, AiText } from '../components/AiAction';
 
 /**
  * Transcription d'un entretien (MAQUETTE).
@@ -100,9 +100,7 @@ export function TranscriptionTool() {
   const [tab, setTab] = useState<'transcrire' | 'compte-rendu'>('transcrire');
   const [file, setFile] = useState<{ name: string; url: string } | null>(null);
   const [consent, setConsent] = useState(false);
-  const [quality, setQuality] = useState('equilibree');
   const [speakers, setSpeakers] = useState(true);
-  const [progress, setProgress] = useState<number | null>(null);
   const [segs, setSegs] = useState<Seg[] | null>(null);
   const [names, setNames] = useState(['Recruteur', 'Candidate']);
   const [paste, setPaste] = useState('');
@@ -111,7 +109,7 @@ export function TranscriptionTool() {
   const [recErr, setRecErr] = useState('');
   const [type, setType] = useState('recrutement');
   const [view, setView] = useState<'propre' | 'ia'>('propre');
-  const [aiShown, setAiShown] = useState(false);
+  const [aiText, setAiText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const rec = useRef<MediaRecorder | null>(null);
@@ -131,16 +129,6 @@ export function TranscriptionTool() {
       r.onstop = () => { stream.getTracks().forEach((t) => t.stop()); setRecording(false); const b = new Blob(chunks, { type: r.mimeType }); setFile({ name: `Enregistrement du ${new Date().toLocaleDateString('fr-FR')}.webm`, url: URL.createObjectURL(b) }); setSegs(null); };
       rec.current = r; r.start(); setRecording(true);
     } catch { setRecErr(tr('Le micro n’est pas accessible ici. Dans le logiciel installé, l’enregistrement se fera directement.', 'Microphone unavailable.')); }
-  };
-
-  const transcribe = () => {
-    setProgress(0);
-    let p = 0;
-    const id = window.setInterval(() => {
-      p += 7 + Math.random() * 9;
-      if (p >= 100) { window.clearInterval(id); setProgress(null); setSegs(DEMO.map((s) => ({ ...s, who: speakers ? s.who : 0 }))); return; }
-      setProgress(p);
-    }, 160);
   };
 
   const usePasted = () => {
@@ -203,7 +191,7 @@ export function TranscriptionTool() {
 
   const rawText = () => (segs ?? []).map((s) => `[${fmt(s.t)}] ${names[s.who] ?? `Personne ${s.who + 1}`} : ${s.text}`).join('\n');
   const cleanTextAll = () => blocks.map((b) => `${b.question ? `## ${b.question}\n\n` : ''}${b.answers.join('\n\n')}`).join('\n\n');
-  const current = () => (tab === 'transcrire' ? rawText() : view === 'ia' && aiShown ? AI_TEXT : cleanTextAll());
+  const current = () => (tab === 'transcrire' ? rawText() : view === 'ia' && aiText ? aiText : cleanTextAll());
 
   const copy = async () => { await navigator.clipboard.writeText(current()); setCopied(true); window.setTimeout(() => setCopied(false), 1500); };
   const exportTxt = () => downloadBlob(new Blob([current()], { type: 'text/plain;charset=utf-8' }), tab === 'transcrire' ? 'transcription.txt' : 'compte-rendu.txt', 'text/plain');
@@ -233,8 +221,7 @@ export function TranscriptionTool() {
         <h1>{tr('Transcription', 'Transcription')}</h1>
         <p className="muted">{tr('Transformez l’enregistrement d’un entretien en texte, puis en compte rendu clair, point par point, à transmettre.', 'Turn an interview recording into text, then into a clear report.')}</p>
       </div>
-      <p className="tpl-note">{tr('Maquette : l’audio se charge et s’écoute déjà, et la mise au propre fonctionne vraiment. Le bouton « Transcrire » affiche un entretien d’exemple ; la vraie transcription arrivera dans le logiciel installé.', 'Mock-up.')}</p>
-
+      
       <div className="seg ts-tabs">
         <button type="button" className={tab === 'transcrire' ? 'active' : ''} onClick={() => setTab('transcrire')}>1. {tr('Transcription', 'Transcript')}</button>
         <button type="button" className={tab === 'compte-rendu' ? 'active' : ''} disabled={!segs} onClick={() => setTab('compte-rendu')}>2. {tr('Compte rendu', 'Report')}</button>
@@ -262,33 +249,21 @@ export function TranscriptionTool() {
             </>}
           </div>
 
-          <div className="rs-card">
-            <div className="rs-card-head"><strong>{tr('Réglages', 'Settings')}</strong></div>
-            <label className="field">{tr('Précision', 'Accuracy')}
-              <select value={quality} onChange={(e) => setQuality(e.target.value)}>
-                <option value="rapide">{tr('Rapide (brouillon)', 'Fast')}</option>
-                <option value="equilibree">{tr('Équilibrée (conseillé)', 'Balanced')}</option>
-                <option value="max">{tr('Maximale (plus lent)', 'Best')}</option>
-              </select>
-            </label>
-            <label className="rs-keep small"><input type="checkbox" checked={speakers} onChange={(e) => setSpeakers(e.target.checked)} /> {tr('Séparer les personnes qui parlent', 'Separate speakers')}</label>
+          <div className="rs-card ts-soon">
+            <div className="rs-card-head"><strong>{tr('Transcrire l’audio automatiquement', 'Automatic transcription')}</strong><span className="vl-soon">{tr('Prochaine version', 'Next version')}</span></div>
+            <p className="small muted">{tr('Bientôt, le logiciel transformera l’enregistrement en texte directement sur votre PC, sans rien envoyer. En attendant : utilisez la transcription de Teams ou de Word (bouton « Importer » ci-dessus), ou collez le texte.', 'Coming soon. Meanwhile, import a Teams or Word transcript.')}</p>
             <label className="rs-keep small ts-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {tr('La personne enregistrée a donné son accord', 'The recorded person agreed')}</label>
           </div>
-
-          <button type="button" className="btn btn-primary rs-run" disabled={!file || !consent || progress !== null} onClick={transcribe}>{progress !== null ? tr('Transcription en cours…', 'Transcribing…') : tr('Transcrire', 'Transcribe')}</button>
-          {!file && <button type="button" className="linklike small" onClick={loadDemo}>{tr('Voir avec un entretien d’exemple', 'Try with a sample interview')}</button>}
-          {file && !consent && <p className="small muted">{tr('Cochez l’accord de la personne enregistrée pour lancer la transcription.', 'Tick the consent box.')}</p>}
+          {!segs && <button type="button" className="linklike small" onClick={loadDemo}>{tr('Voir avec un entretien d’exemple', 'Try with a sample interview')}</button>}
         </div>
 
         <div className="rs-result">
           <div className="rs-privacy">
-            <div className="rs-privacy-head"><Shield /><strong>{tr('L’audio ne quitte pas votre ordinateur', 'Audio stays on your computer')}</strong><span className="rs-free">{tr('Gratuit, sans clé IA', 'Free')}</span></div>
-            <p className="small">{tr('La reconnaissance de la voix se fait sur votre PC, avec un moteur gratuit téléchargé une seule fois. Aucun enregistrement n’est envoyé sur internet. Pratique pour la confidentialité des candidats et le RGPD.', 'Speech recognition runs on your PC.')}</p>
+            <div className="rs-privacy-head"><Shield /><strong>{tr('Tout reste sur votre ordinateur', 'Everything stays on your computer')}</strong><span className="rs-free">{tr('Gratuit', 'Free')}</span></div>
+            <p className="small">{tr('L’enregistrement, la transcription et la mise au propre restent sur votre PC. Seul le « Compte rendu IA », si vous le choisissez, passe par Claude ou ChatGPT, et sans les noms. Pratique pour la confidentialité des candidats et le RGPD.', 'Everything stays on your PC.')}</p>
           </div>
 
-          {progress !== null && <div className="ts-progress"><div style={{ width: `${progress}%` }} /><span className="small muted">{Math.round(progress)} %</span></div>}
-
-          {!segs && progress === null && <div className="rs-empty">{tr('Choisissez un enregistrement, ou essayez avec l’entretien d’exemple. Le texte apparaîtra ici, avec l’heure de chaque passage et qui parle.', 'The transcript will appear here.')}</div>}
+          {!segs && <div className="rs-empty">{tr('Importez une transcription Teams ou Word, collez le texte, ou essayez avec l’entretien d’exemple. Le texte apparaîtra ici, avec qui parle, puis vous pourrez en faire un compte rendu clair.', 'The transcript will appear here.')}</div>}
 
           {segs && <>
             <div className="ts-head">
@@ -345,15 +320,15 @@ export function TranscriptionTool() {
 
         {view === 'ia' && <div className="ts-doc">
           <div className="ts-doc-head">
-            <span className="rs-paid">{tr('IA incluse ou votre abonnement', 'Built-in AI or your subscription')}</span>
-            <span className="small muted">{tr('L’IA lit la transcription et rédige une synthèse à transmettre. Avec l’IA incluse, rien ne quitte votre PC. Avec Claude ou ChatGPT, les noms sont remplacés avant (« Candidate A »).', 'AI summary.')}</span>
+            <span className="rs-paid">{tr('Avec votre compte Claude ou ChatGPT', 'With your Claude or ChatGPT account')}</span>
+            <span className="small muted">{tr('L’IA lit la transcription et rédige une synthèse à transmettre. Les noms sont remplacés avant l’envoi (« Candidate A ») et remis ensuite.', 'AI summary.')}</span>
           </div>
-          {!aiShown ? <div className="rs-empty">
+          {!aiText ? <div className="rs-empty">
             <p>{tr(`Synthèse pour : ${TYPES.find((x) => x.id === type)?.label}. Rubriques : profil, parcours, motivations, compétences, points forts, points de vigilance, conditions, avis.`, 'AI summary.')}</p>
-            <AiAction label={tr('Rédiger le compte rendu', 'Write the report')} onRun={() => setAiShown(true)} prompt={() => `Voici la transcription d'un entretien (${TYPES.find((x) => x.id === type)?.label}). Rédige un compte rendu à transmettre, avec les rubriques : En bref, Parcours, Motivations, Compétences démontrées, Points forts, Points de vigilance, Conditions, Avis. N'invente rien.\n\n${(segs ?? []).map((s) => `${['Recruteur', 'Candidate A'][s.who] ?? 'Personne'} : ${s.text}`).join('\n')}`} />
+            <AiAction onPasted={setAiText} prompt={() => `Voici la transcription d'un entretien (${TYPES.find((x) => x.id === type)?.label}). Rédige un compte rendu à transmettre, avec les rubriques : En bref, Parcours, Motivations, Compétences démontrées, Points forts, Points de vigilance, Conditions, Avis. N'invente rien.\n\n${(segs ?? []).map((s) => `${['Recruteur', 'Candidate A'][s.who] ?? 'Personne'} : ${s.text}`).join('\n')}`} />
           </div> : <article className="ts-ai">
-            <p className="tpl-note small">{tr('Résultat réel, tel quel : écrit par l’IA incluse (Qwen 3.5 4B) sur l’entretien d’exemple, en 1 minute, sur une machine comparable à un portable ordinaire. Relisez toujours avant de transmettre.', 'Sample.')}</p>
-            {AI_TEXT.split('\n').map((l, i) => l.startsWith('# ') ? <h2 key={i}>{l.slice(2)}</h2> : l.startsWith('## ') ? <h3 key={i}>{l.slice(3)}</h3> : l.startsWith('- ') ? <li key={i}>{l.slice(2)}</li> : l.trim() ? <p key={i}>{l}</p> : null)}
+            <div className="ts-doc-head"><span className="small muted">{tr('Relisez toujours avant de transmettre.', 'Always proofread.')}</span><span className="grow" /><button type="button" className="linklike small" onClick={() => setAiText(null)}>{tr('Refaire', 'Redo')}</button></div>
+            <AiText text={aiText.replace(/Candidate A/g, names[1] || 'Candidat')} />
           </article>}
         </div>}
       </div>}
@@ -361,40 +336,4 @@ export function TranscriptionTool() {
   );
 }
 
-const AI_TEXT = `# Compte rendu d'entretien : Chargée RH (recrutement et formation)
-## En bref
-La candidate possède un master en RH et 5 ans d'expérience cumulative, dont 3 ans en recrutement chez un cabinet et 2 ans en recrutement chez un industriel. Elle souhaite élargir son périmètre pour inclure la formation et l'intégration. Elle a démontré une capacité à résoudre un recrutement difficile en adaptant sa stratégie de sourcing.
 
-## Parcours
-- Master en gestion des ressources humaines à Lyon.
-- 3 ans d'expérience en alternance chez Altea Conseil (cabinet de recrutement) en sourcing et entretiens pré-qualification.
-- 2 ans d'expérience en tant que chargée de recrutement chez Valmeca (400 salariés) sur les postes de production et maintenance.
-
-## Motivations
-- Désir de quitter un périmètre de recrutement trop limité pour toucher à la formation et à l'intégration.
-- L'annonce du poste correspond parfaitement à son souhait d'élargir ses missions vers le développement RH.
-
-## Compétences démontrées
-- Gestion du recrutement de A à Z sur des postes techniques et de production.
-- Organisation du sourcing et gestion des entretiens.
-- Réalisation d'une journée portes ouvertes et collaboration avec France Travail et des lycées professionnels.
-- Gestion temporaire d'un plan de développement des compétences et suivi des habilitations.
-
-## Points forts
-- Organisation et gestion des délais avec les managers.
-- Relationnel avec les managers et capacité à faire avancer les dossiers.
-- Adaptabilité démontrée lors de la résolution d'un recrutement difficile.
-
-## Points de vigilance
-- N'a jamais construit un plan de formation complet de A à Z.
-- Admet une prise de parole en public comme axe d'amélioration.
-
-## Conditions (préavis, salaire, questions posées)
-- Préavis : 2 mois (début de contrat prévu début mars).
-- Salaire actuel : 36 000 € brut annuel.
-- Salaire demandé : Autour de 39 000 € à 40 000 € brut annuel.
-- Questions posées par la candidate : Organisation de l'équipe RH et possibilité de télétravail.
-
-## Avis à transmettre
-La candidate est une profils opérationnelle avec une expérience terrain solide, mais elle manque d'expérience en construction de plans de formation complets. Son profil semble adapté pour un poste où la partie recrutement est prépondérante, avec une progression possible sur la formation.
-`;

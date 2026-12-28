@@ -4,7 +4,7 @@ import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
 import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, FolderIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PanelIcon, PayslipIcon, PenIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon, GearIcon } from './components/Icons';
 import { allDeadlines, loadEmployees, loadRhEvents, rhItems } from './lib/agenda';
-import { BUILTIN_SOURCES, DEMO_ITEMS } from './lib/veille';
+import { useVeille, activeSources } from './lib/veilleStore';
 import { Welcome } from './components/Welcome';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
@@ -245,7 +245,8 @@ function Home({ onSearch }: { onSearch: () => void }) {
   const hour = now.getHours();
   const dateLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const deadlines = useMemo(nextDeadlines, []);
-  const news = useMemo(() => [...DEMO_ITEMS].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3), []);
+  const { items: newsItems } = useVeille();
+  const news = newsItems.slice(0, 3);
   const resume = [...new Set([...favs, ...recent])].map(toolByPath).filter((t): t is Tool => !!t).slice(0, 5);
   const fileTools = FILE_TOOLS.map(toolByPath).filter((t): t is Tool => !!t);
   return (
@@ -274,7 +275,7 @@ function Home({ onSearch }: { onSearch: () => void }) {
         <div className="home-tile">
           <div className="home-tile-head"><span className="home-tile-ico"><NewsIcon size={18} /></span><h3>{tr('Actualités RH', 'HR news')}</h3><a href="#/veille">{tr('Tout lire', 'Read all')}</a></div>
           <ul className="home-list home-news">{news.map((it) => {
-            const src = BUILTIN_SOURCES.find((s) => s.id === it.sourceId);
+            const src = activeSources().find((s) => s.id === it.sourceId);
             return <li key={it.id}><a href="#/veille"><strong>{it.title}</strong><span className="muted small">{src?.name} · {new Date(`${it.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span></a></li>;
           })}</ul>
         </div>
@@ -456,7 +457,7 @@ export function App() {
         <UpdateBanner />
         <main key={route + lang}>{page}</main>
         <footer className="footer">
-          <p><strong>{brand()}</strong> {tr(`· ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles gratuits sur votre ordinateur. Vos données RH restent chez vous : internet seulement quand vous le choisissez (actualités, recherche, IA par abonnement).`, `· ${TOOL_COUNT} free tools and ${TEMPLATE_COUNT} templates that run on your device: nothing is sent over the internet.`)}</p>
+          <p><strong>{brand()}</strong> {tr(`· ${TOOL_COUNT} outils et ${TEMPLATE_COUNT} modèles gratuits sur votre ordinateur. Vos données RH restent chez vous : internet seulement quand vous le choisissez (actualités, recherche, IA par abonnement).`, `· ${TOOL_COUNT} free tools and ${TEMPLATE_COUNT} templates on your computer. Your HR data stays with you: internet only when you choose.`)}</p>
           <p className="footer-links">{CATEGORIES.map((c) => <a key={c.id} href={`#/c/${c.id}`}>{c.title()} ({c.id === 'modeles' ? TEMPLATE_COUNT : toolsIn(c.id).length})</a>)}</p>
           <p className="muted small"><span className="dot" /> {tr('100 % gratuit · la plupart des outils marchent hors ligne · open source', '100% free · most tools work offline · open source')}</p>
         </footer>

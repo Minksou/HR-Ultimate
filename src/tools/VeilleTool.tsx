@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
+import { isDemo, loadFullArticle, refDate, refreshAll, useVeille } from '../lib/veilleStore';
+import { discoverFeed, fetchText, parseFeed } from '../lib/feeds';
+import { openInAssistant, useAi } from '../lib/ai';
 import {
-  ALL_ITEMS, BUILTIN_SOURCES, DEMO_ITEMS, REF_DATE, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, activeThemes, addCustomTheme, inTheme, loadCustomThemes, loadRemovedThemes, saveCustomThemes, saveRemovedThemes, themeDef, type ThemeDef, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
+  BUILTIN_SOURCES, DEMO_ITEMS, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, activeThemes, addCustomTheme, inTheme, loadCustomThemes, loadRemovedThemes, saveCustomThemes, saveRemovedThemes, themeDef, type ThemeDef, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
   quickSummary, saveCustomSources, saveFavs, saveHidden, saveRead, saveTopics, sourceStats, type Item, type Source, type SourceKind, type Theme,
 } from '../lib/veille';
 
@@ -129,14 +132,26 @@ function ThemeBar({ value, onChange }: { value: Theme | 'tous'; onChange: (t: Th
 
 /* ───────────── Lecteur d'article ───────────── */
 
-function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: Source; fav: boolean; onFav: () => void; onClose: () => void; page?: boolean }) {
+function Reader({ it: start, source, fav, onFav, onClose, page }: { it: Item; source?: Source; fav: boolean; onFav: () => void; onClose: () => void; page?: boolean }) {
+  const [it, setIt] = useState(start);
+  useEffect(() => setIt(start), [start]);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [ai] = useAi();
   const brief = useMemo(() => quickSummary(it.body), [it]);
+  const videoId = it.video ? new URL(it.url).searchParams.get('v') : null;
+  const full = async () => {
+    setLoading(true); setErr(null);
+    try { setIt(await loadFullArticle(it)); } catch { setErr(tr('Ce site ne se laisse pas lire ici. Ouvrez l’article sur le site d’origine.', 'This site cannot be read here.')); }
+    setLoading(false);
+  };
+  const aiSummary = () => openInAssistant(ai.provider, `Résume en français, en 5 points courts, cet article d'actualité RH pour un responsable RH, puis indique ce qu'il change concrètement pour l'entreprise.\n\nTitre : ${it.title}\nSource : ${it.url}\n\n${it.body.join('\n\n')}`);
   return (
     <article className={`vl-reader${page ? ' vl-reader-page' : ''}`}>
       {page && <button type="button" className="btn btn-ghost btn-sm vl-back" onClick={onClose}>{tr('← Retour aux articles', '← Back')}</button>}
       <div className="vl-reader-top">
         <span className="vl-acard-theme static"><i style={{ background: themeOf(it.theme).color }} />{themeOf(it.theme).label}</span>
-        <span className="muted small">{source?.name} · {dateFr(it.date)}{it.video ? ` · ${it.video.minutes} min` : ''}</span>
+        <span className="muted small">{source?.name} · {dateFr(it.date)}{it.video?.minutes ? ` · ${it.video.minutes} min` : ''}</span>
         <span className="grow" />
         <button type="button" className={`btn btn-icon${fav ? ' on' : ''}`} title={fav ? tr('Retirer des favoris', 'Unsave') : tr('Garder en favori', 'Save')} onClick={onFav}><Star on={fav} /></button>
         {!page && <button type="button" className="btn btn-icon" aria-label={tr('Fermer', 'Close')} onClick={onClose}>×</button>}
@@ -144,10 +159,10 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
       <h2>{it.title}</h2>
       <a className="vl-origin" href={it.url} target="_blank" rel="noreferrer"><ExternalIcon />{it.video ? tr('Voir la vidéo sur YouTube', 'Watch on YouTube') : tr('Lire l’article sur le site d’origine', 'Read on the original site')}<span className="muted">{hostOf(it.url)}</span></a>
       {it.video && (
-        <div className="vl-player">
+        <a className="vl-player" href={it.url} target="_blank" rel="noreferrer" style={videoId ? { backgroundImage: `url(https://i.ytimg.com/vi/${videoId}/hqdefault.jpg)` } : undefined}>
           <span className="vl-play"><Play /></span>
-          <span className="small">{tr('La vidéo YouTube se lit ici, dans le logiciel (maquette).', 'The YouTube video plays here (mock-up).')}</span>
-        </div>
+          <span className="small">{tr('Regarder la vidéo sur YouTube', 'Watch on YouTube')}</span>
+        </a>
       )}
       {brief.length > 1 && (
         <div className="vl-brief">
@@ -155,7 +170,7 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
             <strong>{tr('En bref', 'In short')}</strong>
             <span className="muted small">{tr('Phrases clés repérées par le logiciel, gratuit', 'Key sentences, free')}</span>
             <span className="grow" />
-            <button type="button" className="btn btn-ghost btn-sm" title={tr('Avec l’IA incluse ou votre abonnement (Réglages)', 'Built-in AI or subscription')}>{tr('Résumé IA', 'AI summary')}</button>
+            {ai.subscription && it.body.length > 2 && <button type="button" className="btn btn-ghost btn-sm" title={tr('Copie l’article et ouvre votre assistant : collez avec Ctrl+V', 'Copies the article and opens your assistant')} onClick={aiSummary}>{tr(`Résumer avec ${ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude'}`, 'Summarise with AI')}</button>}
           </div>
           <ul>{brief.map((s, i) => <li key={i}>{s}</li>)}</ul>
         </div>
@@ -170,7 +185,15 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
           <a className="btn btn-ghost" href={it.url} target="_blank" rel="noreferrer">{tr('Lire la suite sur le site', 'Read on the site')}</a>
         </div>
       )}
-      <p className="vl-demo muted small">{tr('Article d’exemple rédigé pour la maquette.', 'Sample article for the mock-up.')}</p>
+      {it.partial && !it.video && (
+        <div className="vl-paywall">
+          <strong>{it.body.length ? tr('Ceci n’est que le début de l’article', 'This is only the beginning') : /news\.google\./.test(it.url) ? tr('Cet article se lit sur le site qui l’a publié', 'Read this article on its site') : tr('Le texte n’a pas encore été récupéré', 'Text not loaded yet')}</strong>
+          {!isDemo() && !/news\.google\./.test(it.url) && <button type="button" className="btn btn-primary" disabled={loading} onClick={full}>{loading ? tr('Lecture…', 'Loading…') : tr('Afficher l’article complet ici', 'Load the full article')}</button>}
+          <a className="btn btn-ghost" href={it.url} target="_blank" rel="noreferrer">{tr('Ouvrir sur le site d’origine', 'Open on the site')}</a>
+          {err && <span className="small">{err}</span>}
+        </div>
+      )}
+      {isDemo() && <p className="vl-demo muted small">{tr('Article d’exemple : dans le logiciel installé, ce sont les vrais articles de vos sources.', 'Sample article.')}</p>}
     </article>
   );
 }
@@ -189,21 +212,33 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
   const [filter, setFilter] = useState<SourceKind | 'toutes' | 'actives' | 'inactives'>('toutes');
   const [find, setFind] = useState('');
   const [link, setLink] = useState('');
-  const [preview, setPreview] = useState<{ kind: SourceKind; name: string; url: string } | null>(null);
+  const [preview, setPreview] = useState<{ kind: SourceKind; name: string; url: string; feed?: string } | null>(null);
   const [themes, setThemes] = useState<Theme[]>(['droit']);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const analyse = () => {
-    setMsg(null);
+  const [found, setFound] = useState<Item[] | null>(null);
+  const analyse = async () => {
+    setMsg(null); setFound(null);
     if (/linkedin\.com/i.test(link)) { setPreview(null); setMsg(tr('LinkedIn ne peut pas être suivi automatiquement : utilisez le bouton LinkedIn depuis la recherche.', 'LinkedIn cannot be followed.')); return; }
     const g = guessSource(link);
     if (!g) { setPreview(null); setMsg(tr('Ce lien n’est pas reconnu. Collez l’adresse d’un site, d’un blog ou d’une chaîne YouTube.', 'Link not recognised.')); return; }
     if (sources.some((s) => s.url === g.url)) { setPreview(null); setMsg(tr('Cette source est déjà dans votre liste.', 'Already in your list.')); return; }
     setPreview(g);
+    if (!isDemo()) {
+      const tmp: Source = { id: 'tmp', name: g.name, kind: g.kind, url: g.url, themes: ['droit'] };
+      try {
+        const feed = await discoverFeed(tmp);
+        const r = feed ? await fetchText(feed) : null;
+        const list = r ? parseFeed(r.body, { ...tmp, feed: feed! }) : [];
+        setFound(list.slice(0, 3));
+        if (feed) setPreview({ ...g, feed });
+      } catch { setFound([]); }
+    }
   };
   const add = () => {
     if (!preview || !themes.length) return;
-    saveCustomSources([...custom, { id: `perso-${Date.now()}`, name: preview.name, kind: preview.kind, url: preview.url, themes }]);
+    saveCustomSources([...custom, { id: `perso-${Date.now()}`, name: preview.name, kind: preview.kind, url: preview.url, themes, ...(preview.feed ? { feed: preview.feed } : {}) }]);
+    void refreshAll();
     setMsg(tr(`« ${preview.name} » est ajoutée et activée. Ses nouveautés arriveront dans le fil.`, 'Added.'));
     setPreview(null);
     setLink('');
@@ -219,7 +254,9 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
   else if (filter !== 'toutes') list = list.filter((s) => s.kind === filter);
   if (find.trim()) list = list.filter((s) => `${s.name} ${s.url}`.toLowerCase().includes(find.trim().toLowerCase()));
   const active = sources.filter((s) => !hidden.includes(s.id)).length;
-  const weekItems = DEMO_ITEMS.filter((it) => !hidden.includes(it.sourceId)).length;
+  const { items, errors } = useVeille();
+  const weekFrom = new Date(Date.parse(refDate()) - 7 * 86400_000).toISOString().slice(0, 10);
+  const weekItems = items.filter((it) => !hidden.includes(it.sourceId) && it.date >= weekFrom).length;
 
   return (
     <div className="vl-srcpage">
@@ -248,12 +285,10 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
             </div>
             <div>
               <span className="small strong">{tr('Derniers contenus trouvés', 'Latest items found')}</span>
-              <ul className="vl-preview-list">
-                <li>{tr('Titre de la dernière publication', 'Latest post title')} <span className="muted small">· {tr('il y a 2 jours', '2 days ago')}</span></li>
-                <li>{tr('Titre de l’avant-dernière publication', 'Previous post')} <span className="muted small">· {tr('il y a 5 jours', '5 days ago')}</span></li>
-                <li>{tr('Titre d’une publication plus ancienne', 'Older post')} <span className="muted small">· {tr('il y a 9 jours', '9 days ago')}</span></li>
-              </ul>
-              <span className="muted small">{tr('(Maquette : les vrais titres s’afficheront ici pour vérifier la source.)', '(Mock-up)')}</span>
+              {isDemo() ? <p className="muted small">{tr('Dans le logiciel installé, les derniers titres de la source s’affichent ici pour la vérifier.', 'Latest titles show here in the app.')}</p>
+                : found === null ? <p className="muted small">{tr('Recherche du fil de publications…', 'Looking for the feed…')}</p>
+                : found.length ? <ul className="vl-preview-list">{found.map((f) => <li key={f.id}>{f.title} <span className="muted small">· {dateFr(f.date)}</span></li>)}</ul>
+                : <p className="muted small">{tr('Aucun fil de publications trouvé pour ce lien. Vous pouvez l’ajouter quand même : le logiciel réessaiera, ou essayez l’adresse de la page d’accueil du site.', 'No feed found.')}</p>}
             </div>
             <div>
               <span className="small strong">{tr('Thèmes de cette source', 'Themes')}</span>
@@ -288,7 +323,7 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
       <div className="vl-srcgrid">
         {list.map((s) => {
           const on = !hidden.includes(s.id);
-          const st = sourceStats(s.id, DEMO_ITEMS);
+          const st = sourceStats(s.id, items);
           return (
             <div key={s.id} className={`vl-srccard${on ? '' : ' off'}`}>
               <div className="vl-srccard-top">
@@ -305,7 +340,7 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
                   : allThemes.map((t) => <button key={t.id} type="button" className={`vl-theme btn-theme${s.themes.includes(t.id) ? ' on' : ''}`} onClick={() => setSourceThemes(s, t.id)}><i style={{ background: t.color }} />{t.label}</button>)}
               </div>
               <div className="vl-srccard-foot muted small">
-                <span>{on ? <span className="vl-ok"><i className="vl-okdot" />{tr('À jour', 'Up to date')}</span> : tr('Désactivée', 'Off')}</span>
+                <span>{!on ? tr('Désactivée', 'Off') : errors[s.id] ? <span className="vl-warn" title={errors[s.id]}>{tr('Pas pu être lue', 'Could not be read')}</span> : <span className="vl-ok"><i className="vl-okdot" />{tr('À jour', 'Up to date')}</span>}</span>
                 <span>{st.count} {st.count > 1 ? 'articles' : 'article'}{st.last ? ` · ${tr('dernier le', 'last')} ${dateFr(st.last)}` : ''}</span>
                 {s.paywall && <span>{tr('En partie payant', 'Partly paywalled')}</span>}
                 <span className="grow" />
@@ -328,6 +363,7 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
 /* ───────────── Filtre « Sources » (menu déroulant) ───────────── */
 
 function SourcesMenu({ sources, hidden, readIds, onManage }: { sources: Source[]; hidden: string[]; readIds: string[]; onManage: () => void }) {
+  const { items } = useVeille();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -352,7 +388,7 @@ function SourcesMenu({ sources, hidden, readIds, onManage }: { sources: Source[]
                 <div className="vl-side-label"><KindIcon kind={k} size={13} /> {KIND_LABEL[k]}</div>
                 {group.map((s) => {
                   const on = !hidden.includes(s.id);
-                  const n = DEMO_ITEMS.filter((it) => it.sourceId === s.id && !readIds.includes(it.id)).length;
+                  const n = items.filter((it) => it.sourceId === s.id && !readIds.includes(it.id)).length;
                   return (
                     <label key={s.id} className={`vl-pop-src${on ? '' : ' off'}`}>
                       <input type="checkbox" checked={on} onChange={() => saveHidden(on ? [...hidden, s.id] : hidden.filter((h) => h !== s.id))} />
@@ -424,15 +460,16 @@ function Line({ it, src, onOpen, brief }: { it: Item; src?: Source; onOpen: () =
 
 function Recap({ items, srcById, onOpen }: ListProps) {
   const [kind, setKind] = useState<'semaine' | 'mois'>('semaine');
-  const startOffset = (k: 'semaine' | 'mois') => { const b = periodBounds(k, REF_DATE, 0); return items.filter((it) => it.date >= b.from && it.date <= b.to).length < 3 ? -1 : 0; };
+  const startOffset = (k: 'semaine' | 'mois') => { const b = periodBounds(k, refDate(), 0); return items.filter((it) => it.date >= b.from && it.date <= b.to).length < 3 ? -1 : 0; };
   const [offset, setOffset] = useState(() => startOffset('semaine'));
-  const p = periodBounds(kind, REF_DATE, offset);
+  const p = periodBounds(kind, refDate(), offset);
   const inPeriod = items.filter((it) => it.date >= p.from && it.date <= p.to);
   const official = (it: Item) => (srcById(it.sourceId)?.kind === 'officiel' ? 0 : 1);
   const subjects = topSubjects(inPeriod);
   const nSources = new Set(inPeriod.map((it) => it.sourceId)).size;
   const hasOlder = items.some((it) => it.date < p.from);
   const allThemes = useThemes();
+  const [ai] = useAi();
   return (
     <div className="vl-recap">
       <div className="vl-recap-bar">
@@ -446,7 +483,7 @@ function Recap({ items, srcById, onOpen }: ListProps) {
           <button type="button" className="btn btn-icon" aria-label={tr('Période suivante', 'Next')} disabled={offset >= 0} onClick={() => setOffset(offset + 1)}>›</button>
         </div>
         <span className="grow" />
-        <button type="button" className="btn btn-ghost btn-sm" title={tr('Avec l’IA incluse ou votre abonnement (Réglages)', 'Built-in AI or subscription')}>{tr('Rédiger avec l’IA', 'Write with AI')}</button>
+        {ai.subscription && inPeriod.length > 0 && <button type="button" className="btn btn-ghost btn-sm" title={tr('Copie la liste des articles et ouvre votre assistant : collez avec Ctrl+V', 'Copies the list and opens your assistant')} onClick={() => openInAssistant(ai.provider, `Rédige en français le récapitulatif de l'actualité RH (${p.label}) pour un responsable RH : les points importants classés par thème, ce qui change pour l'entreprise, et les actions à prévoir. Cite la source de chaque point.\n\n${inPeriod.slice(0, 80).map((it) => `- ${it.title} (${srcById(it.sourceId)?.name ?? ''}, ${it.date}) ${it.url}${it.summary ? ` : ${it.summary}` : ''}`).join('\n')}`)}>{tr(`Rédiger avec ${ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude'}`, 'Write with AI')}</button>}
       </div>
 
       <div className="vl-recap-sum">
@@ -480,7 +517,7 @@ function History({ items, srcById, onOpen }: ListProps) {
   const [range, setRange] = useState<'tout' | '1' | '3' | '12'>('tout');
   let list = items;
   if (range !== 'tout') {
-    const d = new Date(`${REF_DATE}T12:00:00`); d.setMonth(d.getMonth() - Number(range));
+    const d = new Date(`${refDate()}T12:00:00`); d.setMonth(d.getMonth() - Number(range));
     const from = d.toISOString().slice(0, 10);
     list = list.filter((it) => it.date >= from);
   }
@@ -529,8 +566,10 @@ export function VeilleTool() {
   const sources = useMemo(() => [...BUILTIN_SOURCES.filter((b) => !removed.includes(b.id)), ...custom], [custom, removed]);
   const srcById = (id: string) => sources.find((s) => s.id === id);
 
-  const known = ALL_ITEMS.filter((it) => !hidden.includes(it.sourceId) && sources.some((x) => x.id === it.sourceId));
-  const visible = known.filter((it) => DEMO_ITEMS.includes(it));
+  const veille = useVeille();
+  const known = veille.items.filter((it) => !hidden.includes(it.sourceId) && sources.some((x) => x.id === it.sourceId));
+  const recentFrom = new Date(Date.parse(refDate()) - 30 * 86400_000).toISOString().slice(0, 10);
+  const visible = isDemo() ? known.filter((it) => DEMO_ITEMS.includes(it)) : known.filter((it) => it.date >= recentFrom);
   const topicHits = (t: string) => visible.filter((it) => matches(it, t));
   let list = visible;
   if (tab === 'favoris') list = visible.filter((it) => favs.includes(it.id));
@@ -571,7 +610,15 @@ export function VeilleTool() {
     </div>
   );
 
-  const feed = list.length ? <div className="vl-agrid">{list.map((it) => <ArticleCard key={it.id} {...card(it)} />)}</div> : empty;
+  const [shown, setShown] = useState(48);
+  const feed = list.length ? (
+    <>
+      <div className="vl-agrid">{list.slice(0, shown).map((it) => <ArticleCard key={it.id} {...card(it)} />)}</div>
+      {list.length > shown && <div className="row vl-more"><button type="button" className="btn btn-ghost" onClick={() => setShown(shown + 48)}>{tr(`Afficher plus (${list.length - shown} autres)`, 'Show more')}</button></div>}
+    </>
+  ) : veille.loading || (veille.refreshing && !veille.items.length) ? <div className="empty-box"><p>{tr('Récupération des articles de vos sources…', 'Fetching articles…')}</p></div> : empty;
+  const ago = (iso: string) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? tr('à l’instant', 'just now') : m < 60 ? tr(`il y a ${m} min`, `${m} min ago`) : m < 1440 ? tr(`il y a ${Math.round(m / 60)} h`, `${Math.round(m / 60)} h ago`) : tr(`le ${dateFr(iso.slice(0, 10))}`, iso.slice(0, 10)); };
+  const nErr = Object.keys(veille.errors).filter((id) => sources.some((x) => x.id === id) && !hidden.includes(id)).length;
 
   return (
     <section className="tool tool-wide vl">
@@ -581,7 +628,13 @@ export function VeilleTool() {
           <p className="muted">{tr('L’actualité RH de vos sources, à lire directement ici : sites officiels, presse, blogs et chaînes YouTube.', 'HR news from your sources, read right here.')}</p>
         </div>
       </div>
-      <p className="tpl-note">{tr('Maquette : les articles sont des exemples. Dans la version finale, le logiciel récupère les vraies nouveautés de chaque source.', 'Mock-up: sample articles.')}</p>
+      {isDemo() ? <p className="tpl-note">{tr('Version d’essai dans le navigateur : les articles sont des exemples. Dans le logiciel installé, ce sont les vraies nouveautés de vos sources.', 'Browser preview: sample articles.')}</p> : (
+        <div className="vl-status small muted">
+          {veille.refreshing ? <span>{tr(`Mise à jour des sources… ${veille.done}/${veille.total}`, `Updating ${veille.done}/${veille.total}`)}</span>
+            : <span>{veille.last ? tr(`Mis à jour ${ago(veille.last)}`, `Updated ${ago(veille.last)}`) : tr('Pas encore mis à jour', 'Not updated yet')}{nErr ? <> · <button type="button" className="linklike" onClick={() => setTab('sources')}>{tr(`${nErr} source${nErr > 1 ? 's' : ''} pas lue${nErr > 1 ? 's' : ''}`, `${nErr} failed`)}</button></> : null}</span>}
+          <button type="button" className="btn btn-ghost btn-sm" disabled={veille.refreshing} onClick={() => void refreshAll()}>{tr('Actualiser', 'Refresh')}</button>
+        </div>
+      )}
 
       <div className="vl-topline">
         <div className="seg vl-tabs">
