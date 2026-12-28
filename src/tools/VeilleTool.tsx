@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
 import {
-  ALL_ITEMS, BUILTIN_SOURCES, DEMO_ITEMS, REF_DATE, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, THEMES, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
+  ALL_ITEMS, BUILTIN_SOURCES, DEMO_ITEMS, REF_DATE, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, activeThemes, addCustomTheme, inTheme, loadCustomThemes, loadRemovedThemes, saveCustomThemes, saveRemovedThemes, themeDef, type ThemeDef, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
   quickSummary, saveCustomSources, saveFavs, saveHidden, saveRead, saveTopics, sourceStats, type Item, type Source, type SourceKind, type Theme,
 } from '../lib/veille';
 
@@ -18,7 +18,7 @@ function useLocal<T>(load: () => T) {
 }
 
 const dateFr = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-const themeOf = (id: Theme) => THEMES.find((t) => t.id === id)!;
+const themeOf = (id: Theme) => themeDef(id);
 const KINDS: SourceKind[] = ['officiel', 'presse', 'blog', 'youtube'];
 const ico = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 function KindIcon({ kind, size = 16 }: { kind: SourceKind; size?: number }) {
@@ -50,6 +50,51 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: () => void; la
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={`vl-switch${on ? ' on' : ''}`} onClick={onChange}>
       <span />
     </button>
+  );
+}
+
+/* ───────────── Barre de thèmes (modifiable) ───────────── */
+
+function useThemes() {
+  useLocal(loadCustomThemes);
+  useLocal(loadRemovedThemes);
+  return activeThemes();
+}
+
+function ThemeBar({ value, onChange }: { value: Theme | 'tous'; onChange: (t: Theme | 'tous') => void }) {
+  const themes = useThemes();
+  const removed = useLocal(loadRemovedThemes);
+  const [edit, setEdit] = useState(false);
+  const [name, setName] = useState('');
+  const [kw, setKw] = useState('');
+  const add = () => { if (!name.trim()) return; addCustomTheme(name.trim(), kw.trim()); setName(''); setKw(''); };
+  const del = (t: ThemeDef) => {
+    if (t.custom) saveCustomThemes(loadCustomThemes().filter((x) => x.id !== t.id));
+    else saveRemovedThemes([...removed, t.id]);
+    if (value === t.id) onChange('tous');
+  };
+  return (
+    <div className={`vl-themebar${edit ? ' editing' : ''}`}>
+      <div className="vl-themes">
+        <button type="button" className={`chip-tool${value === 'tous' ? ' on' : ''}`} onClick={() => onChange('tous')}>{tr('Tous les thèmes', 'All')}</button>
+        {themes.map((t) => (
+          <span key={t.id} className={`chip-tool${value === t.id ? ' on' : ''}${edit ? ' edit' : ''}`} role="button" tabIndex={0} onClick={() => !edit && onChange(value === t.id ? 'tous' : t.id)} title={t.custom ? tr(`Mots-clés : ${t.keywords}`, 'Keywords') : undefined}>
+            <i style={{ background: t.color }} />{t.label}
+            {edit && <button type="button" className="vl-chip-x" aria-label={tr('Supprimer ce thème', 'Delete theme')} onClick={(e) => { e.stopPropagation(); del(t); }}>×</button>}
+          </span>
+        ))}
+        <button type="button" className="linklike small vl-theme-edit" onClick={() => setEdit(!edit)}>{edit ? tr('Terminé', 'Done') : tr('Modifier les thèmes', 'Edit themes')}</button>
+      </div>
+      {edit && (
+        <div className="vl-theme-add">
+          <input className="filter" value={name} placeholder={tr('Nouveau thème : ex. Travailleurs détachés', 'New theme')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          <input className="filter grow" value={kw} placeholder={tr('Mots-clés à repérer, séparés par des virgules : détachement, SIPSI, A1', 'Keywords, comma separated')} onChange={(e) => setKw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          <button type="button" className="btn btn-primary btn-sm" disabled={!name.trim()} onClick={add}>{tr('Ajouter le thème', 'Add theme')}</button>
+          {removed.length > 0 && <button type="button" className="linklike small" onClick={() => saveRemovedThemes([])}>{tr(`Remettre les thèmes de base (${removed.length})`, 'Restore')}</button>}
+          <p className="muted small">{tr('Les articles qui contiennent un de ces mots-clés seront rangés dans ce thème, y compris dans l’historique.', 'Articles containing these keywords go in this theme.')}</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -104,6 +149,7 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
 /* ───────────── Page « Mes sources » ───────────── */
 
 function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; custom: Source[]; hidden: string[]; removed: string[] }) {
+  const allThemes = useThemes();
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const remove = (s: Source) => {
     if (s.builtin) saveRemoved([...removed, s.id]);
@@ -183,7 +229,7 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
             <div>
               <span className="small strong">{tr('Thèmes de cette source', 'Themes')}</span>
               <div className="vl-chips">
-                {THEMES.map((t) => <button key={t.id} type="button" className={`chip-tool${themes.includes(t.id) ? ' on' : ''}`} onClick={() => setThemes(themes.includes(t.id) ? themes.filter((x) => x !== t.id) : [...themes, t.id])}><i style={{ background: t.color }} />{t.label}</button>)}
+                {allThemes.map((t) => <button key={t.id} type="button" className={`chip-tool${themes.includes(t.id) ? ' on' : ''}`} onClick={() => setThemes(themes.includes(t.id) ? themes.filter((x) => x !== t.id) : [...themes, t.id])}><i style={{ background: t.color }} />{t.label}</button>)}
               </div>
             </div>
             <div className="row">
@@ -227,7 +273,7 @@ function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; 
               <div className="vl-chips">
                 {s.builtin
                   ? s.themes.map((t) => <span key={t} className="vl-theme"><i style={{ background: themeOf(t).color }} />{themeOf(t).label}</span>)
-                  : THEMES.map((t) => <button key={t.id} type="button" className={`vl-theme btn-theme${s.themes.includes(t.id) ? ' on' : ''}`} onClick={() => setSourceThemes(s, t.id)}><i style={{ background: t.color }} />{t.label}</button>)}
+                  : allThemes.map((t) => <button key={t.id} type="button" className={`vl-theme btn-theme${s.themes.includes(t.id) ? ' on' : ''}`} onClick={() => setSourceThemes(s, t.id)}><i style={{ background: t.color }} />{t.label}</button>)}
               </div>
               <div className="vl-srccard-foot muted small">
                 <span>{on ? <span className="vl-ok"><i className="vl-okdot" />{tr('À jour', 'Up to date')}</span> : tr('Désactivée', 'Off')}</span>
@@ -357,6 +403,7 @@ function Recap({ items, srcById, onOpen }: ListProps) {
   const subjects = topSubjects(inPeriod);
   const nSources = new Set(inPeriod.map((it) => it.sourceId)).size;
   const hasOlder = items.some((it) => it.date < p.from);
+  const allThemes = useThemes();
   return (
     <div className="vl-recap">
       <div className="vl-recap-bar">
@@ -382,8 +429,8 @@ function Recap({ items, srcById, onOpen }: ListProps) {
         </div>
       </div>
 
-      {inPeriod.length ? THEMES.map((t) => {
-        const group = inPeriod.filter((it) => it.theme === t.id).sort((a, b) => official(a) - official(b) || b.date.localeCompare(a.date));
+      {inPeriod.length ? allThemes.map((t) => {
+        const group = inPeriod.filter((it) => inTheme(it, t)).sort((a, b) => official(a) - official(b) || b.date.localeCompare(a.date));
         if (!group.length) return null;
         return (
           <section key={t.id} className="vl-recap-theme">
@@ -408,7 +455,7 @@ function History({ items, srcById, onOpen }: ListProps) {
     const from = d.toISOString().slice(0, 10);
     list = list.filter((it) => it.date >= from);
   }
-  if (theme !== 'tous') list = list.filter((it) => it.theme === theme);
+  if (theme !== 'tous') list = list.filter((it) => inTheme(it, themeOf(theme)));
   if (q.trim()) list = list.filter((it) => matches(it, q));
   const months = [...new Set(list.map((it) => it.date.slice(0, 7)))];
   const oldest = items[items.length - 1]?.date;
@@ -421,10 +468,7 @@ function History({ items, srcById, onOpen }: ListProps) {
           {([['tout', tr('Tout', 'All')], ['1', tr('1 mois', '1 month')], ['3', tr('3 mois', '3 months')], ['12', tr('1 an', '1 year')]] as const).map(([v, l]) => <button key={v} type="button" className={range === v ? 'active' : ''} onClick={() => setRange(v)}>{l}</button>)}
         </div>
       </div>
-      <div className="vl-themes">
-        <button type="button" className={`chip-tool${theme === 'tous' ? ' on' : ''}`} onClick={() => setTheme('tous')}>{tr('Tous les thèmes', 'All')}</button>
-        {THEMES.map((t) => <button key={t.id} type="button" className={`chip-tool${theme === t.id ? ' on' : ''}`} onClick={() => setTheme(theme === t.id ? 'tous' : t.id)}><i style={{ background: t.color }} />{t.label}</button>)}
-      </div>
+      <ThemeBar value={theme} onChange={setTheme} />
       {q.trim() && <p className="small"><strong>{list.length}</strong> {tr(`résultat${list.length > 1 ? 's' : ''} pour « ${q.trim()} »`, 'results')}</p>}
       {months.length ? months.map((m) => {
         const label = new Date(`${m}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
@@ -462,7 +506,7 @@ export function VeilleTool() {
   let list = visible;
   if (tab === 'favoris') list = visible.filter((it) => favs.includes(it.id));
   if (tab === 'sujets') list = [...new Map(topics.flatMap(topicHits).map((it) => [it.id, it])).values()];
-  if (theme !== 'tous') list = list.filter((it) => it.theme === theme);
+  if (theme !== 'tous') list = list.filter((it) => inTheme(it, themeOf(theme)));
   if (q.trim()) list = list.filter((it) => matches(it, q));
   list = [...list].sort((a, b) => b.date.localeCompare(a.date));
   const unread = visible.filter((it) => !readIds.includes(it.id)).length;
@@ -504,7 +548,7 @@ export function VeilleTool() {
     <section className="tool tool-wide vl">
       <div className="vl-head">
         <div>
-          <h1>{tr('Veille RH', 'HR watch')}</h1>
+          <h1>{tr('Actualités RH', 'HR news')}</h1>
           <p className="muted">{tr('L’actualité RH de vos sources, à lire directement ici : sites officiels, presse, blogs et chaînes YouTube.', 'HR news from your sources, read right here.')}</p>
         </div>
       </div>
@@ -530,12 +574,7 @@ export function VeilleTool() {
             {q.trim() && <a className="btn btn-ghost" href={linkedinSearch(q)} target="_blank" rel="noreferrer">{tr('Chercher sur LinkedIn ↗', 'LinkedIn ↗')}</a>}
             <SourcesMenu sources={sources} hidden={hidden} readIds={readIds} onManage={() => setTab('sources')} />
           </div>
-          <div className="vl-themes">
-            <button type="button" className={`chip-tool${theme === 'tous' ? ' on' : ''}`} onClick={() => setTheme('tous')}>{tr('Tous les thèmes', 'All')}</button>
-            {THEMES.map((t) => (
-              <button key={t.id} type="button" className={`chip-tool${theme === t.id ? ' on' : ''}`} onClick={() => setTheme(theme === t.id ? 'tous' : t.id)}><i style={{ background: t.color }} />{t.label}</button>
-            ))}
-          </div>
+          <ThemeBar value={theme} onChange={setTheme} />
           {tab === 'sujets' && (
             <div className="vl-topics">
               {topics.map((t) => (

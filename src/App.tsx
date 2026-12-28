@@ -106,7 +106,10 @@ function Sidebar({ route, open, onClose, onSearch, onFold }: { route: string; op
           <a href="#/" className={route === '' ? 'active' : ''}><HomeIcon /> {tr('Accueil', 'Home')}</a>
           <a href="#/agenda" className={route === 'agenda' ? 'active' : ''}><CalendarIcon /> {tr('Mon agenda', 'My calendar')}</a>
           <a href="#/echeances" className={route === 'echeances' ? 'active' : ''}><BellIcon /> {tr('Échéances RH', 'HR deadlines')}</a>
-          <a href="#/veille" className={route === 'veille' ? 'active' : ''}><NewsIcon /> {tr('Veille RH', 'HR watch')}</a>
+          <div className="side-sub">{tr('S’informer', 'Stay informed')}</div>
+          <a href="#/veille" className={route === 'veille' ? 'active' : ''}><NewsIcon /> {tr('Actualités RH', 'HR news')}</a>
+          <a href="#/recherche" className={route === 'recherche' ? 'active' : ''}><SearchIcon /> {tr('Recherche approfondie', 'In-depth research')}</a>
+          <div className="side-sub" />
           <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
           <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
         </nav>
@@ -220,7 +223,7 @@ const MISSIONS: { id: string; icon: React.ReactNode; title: () => string; text: 
   { id: 'rediger', icon: <PenIcon size={20} />, title: () => tr('Courriers et contrats', 'Letters and contracts'), text: () => tr('Rédiger, envoyer en série et faire signer.', 'Write, mail-merge and sign.'), tools: ['modeles/contrat', 'courriers-en-serie', 'signer', 'remplir-formulaire'] },
   { id: 'suivi', icon: <CalendarIcon size={20} />, title: () => tr('Suivi des salariés', 'Employee follow-up'), text: () => tr('Ne plus rater une fin d’essai ou une visite médicale.', 'Never miss a deadline.'), tools: ['echeances', 'agenda', 'modeles/absences', 'modeles/depart'] },
   { id: 'dossiers', icon: <FolderIcon size={20} />, title: () => tr('Dossiers du personnel', 'Staff files'), text: () => tr('Constituer, comparer et protéger les dossiers.', 'Build, compare and protect files.'), tools: ['dossier-salarie', 'caviarder', 'comparer', 'bordereau'] },
-  { id: 'veille', icon: <NewsIcon size={20} />, title: () => tr('Rester à jour', 'Stay up to date'), text: () => tr('L’actualité du droit du travail et de la paie.', 'Labour law and payroll news.'), tools: ['veille', 'modeles/attestations', 'modeles/suivi'] },
+  { id: 'veille', icon: <NewsIcon size={20} />, title: () => tr('S’informer', 'Stay informed'), text: () => tr('L’actualité RH et des recherches sur vos cas précis.', 'HR news and case research.'), tools: ['veille', 'recherche', 'modeles/attestations'] },
 ];
 
 const FILE_TOOLS = ['pdf-en-word', 'fusionner', 'diviser', 'compresser', 'images-en-pdf', 'pdf-en-images', 'numeroter', 'filigrane', 'pivoter', 'chiffrer-fichier'];
@@ -267,7 +270,7 @@ function Home({ onSearch }: { onSearch: () => void }) {
           <a className="home-tile-foot" href="#/agenda"><CalendarIcon size={16} /> {tr('Ouvrir mon agenda', 'Open my calendar')}</a>
         </div>
         <div className="home-tile">
-          <div className="home-tile-head"><span className="home-tile-ico"><NewsIcon size={18} /></span><h3>{tr('Veille RH', 'HR news')}</h3><a href="#/veille">{tr('Tout lire', 'Read all')}</a></div>
+          <div className="home-tile-head"><span className="home-tile-ico"><NewsIcon size={18} /></span><h3>{tr('Actualités RH', 'HR news')}</h3><a href="#/veille">{tr('Tout lire', 'Read all')}</a></div>
           <ul className="home-list home-news">{news.map((it) => {
             const src = BUILTIN_SOURCES.find((s) => s.id === it.sourceId);
             return <li key={it.id}><a href="#/veille"><strong>{it.title}</strong><span className="muted small">{src?.name} · {new Date(`${it.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span></a></li>;

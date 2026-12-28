@@ -7,10 +7,12 @@
  * par l'application Windows, sans serveur, une fois la maquette validée.
  */
 
-export type Theme = 'droit' | 'paie' | 'recrutement' | 'qvt' | 'formation' | 'management' | 'cse' | 'protection' | 'egalite' | 'rgpd';
+/** Identifiant de thème : ceux fournis, ou ceux créés par l'utilisateur (« perso-… »). */
+export type Theme = string;
 export type SourceKind = 'officiel' | 'presse' | 'blog' | 'youtube';
 
-export const THEMES: { id: Theme; label: string; color: string }[] = [
+export interface ThemeDef { id: Theme; label: string; color: string; custom?: boolean; keywords?: string }
+export const THEMES: ThemeDef[] = [
   { id: 'droit', label: 'Droit du travail', color: 'var(--coral)' },
   { id: 'paie', label: 'Paie et URSSAF', color: 'var(--yellow)' },
   { id: 'recrutement', label: 'Recrutement', color: 'var(--blue)' },
@@ -351,4 +353,28 @@ export function topSubjects(items: Item[], n = 6): string[] {
     });
   });
   return [...freq.values()].filter((e) => e.c > 1).sort((a, b) => b.c - a.c).slice(0, n).map((e) => e.w);
+}
+
+/* ───────────── Thèmes personnalisables ───────────── */
+
+const K_THEMES = 'hr-veille-themes';
+const K_THEMES_OFF = 'hr-veille-themes-removed';
+const PALETTE = ['var(--coral)', 'var(--yellow)', 'var(--blue)', 'var(--mint)', 'var(--lavender)'];
+export const loadCustomThemes = () => read<ThemeDef[]>(K_THEMES, []);
+export const saveCustomThemes = (l: ThemeDef[]) => write(K_THEMES, l);
+export const loadRemovedThemes = () => read<string[]>(K_THEMES_OFF, []);
+export const saveRemovedThemes = (l: string[]) => write(K_THEMES_OFF, l);
+/** Thèmes affichés : ceux fournis (sauf supprimés) puis ceux de l'utilisateur. */
+export const activeThemes = (): ThemeDef[] => [...THEMES.filter((t) => !loadRemovedThemes().includes(t.id)), ...loadCustomThemes()];
+export function themeDef(id: Theme): ThemeDef {
+  return THEMES.find((t) => t.id === id) ?? loadCustomThemes().find((t) => t.id === id) ?? { id, label: id, color: 'var(--line-mid)' };
+}
+export function addCustomTheme(label: string, keywords: string) {
+  const list = loadCustomThemes();
+  saveCustomThemes([...list, { id: `perso-${Date.now()}`, label, keywords: keywords || label, color: PALETTE[list.length % PALETTE.length], custom: true }]);
+}
+/** Un article appartient-il au thème ? (thèmes perso : par mots-clés, séparés par des virgules) */
+export function inTheme(it: Item, t: ThemeDef) {
+  if (!t.custom) return it.theme === t.id;
+  return (t.keywords ?? t.label).split(',').map((k) => k.trim()).filter(Boolean).some((k) => matches(it, k));
 }
