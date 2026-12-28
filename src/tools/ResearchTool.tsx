@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { tr } from '../lib/i18n';
+import { AiAction } from '../components/AiAction';
 import { ALL_ITEMS, BUILTIN_SOURCES, matches } from '../lib/veille';
 
 /**
@@ -255,8 +256,10 @@ export function ResearchTool() {
 
               <div className="rs-ai">
                 <div className="rs-ai-head">
-                  <div><strong>{tr('Dossier rédigé par l’IA', 'AI-written file')}</strong> <span className="rs-paid">{tr('Avec votre clé IA', 'With your AI key')}</span><p className="muted small">{tr('Avec votre clé IA : une réponse structurée, adaptée à votre entreprise, avec chaque source citée.', 'With your AI key.')}</p></div>
-                  <button type="button" className="btn btn-primary" onClick={() => setAi(true)}>{tr('Rédiger le dossier', 'Write the file')}</button>
+                  <div><strong>{tr('Dossier rédigé par l’IA', 'AI-written file')}</strong> <span className="rs-paid">{tr('IA incluse ou votre abonnement', 'Built-in AI or your subscription')}</span><p className="muted small">{tr('Une réponse structurée, adaptée à votre entreprise, avec chaque source citée. Pour un cas juridique difficile, votre abonnement Claude donnera le meilleur résultat.', 'Structured answer.')}</p></div>
+                </div>
+                <AiAction label={tr('Rédiger le dossier', 'Write the file')} onRun={() => setAi(true)} prompt={() => `Cas RH à analyser (droit du travail français). Donne les règles applicables, la jurisprudence utile, les options et une recommandation, en citant chaque source.\n\n${anon.out}`} />
+                <div>
                 </div>
                 {ai && <AiReport restore={restore} />}
               </div>

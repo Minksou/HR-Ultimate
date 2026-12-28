@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
-import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, FolderIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PanelIcon, PayslipIcon, PenIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
+import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, FolderIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PanelIcon, PayslipIcon, PenIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon, GearIcon } from './components/Icons';
 import { allDeadlines, loadEmployees, loadRhEvents, rhItems } from './lib/agenda';
 import { BUILTIN_SOURCES, DEMO_ITEMS } from './lib/veille';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
@@ -112,6 +112,7 @@ function Sidebar({ route, open, onClose, onSearch, onFold }: { route: string; op
           <div className="side-sub" />
           <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
           <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
+          <a href="#/reglages" className={route === 'reglages' ? 'active' : ''}><GearIcon /> {tr('Réglages', 'Settings')}</a>
         </nav>
         <div className="side-label">{tr(`Catégories (${TOOL_COUNT} outils)`, `Categories (${TOOL_COUNT} tools)`)}</div>
         <ul className="side-cats">

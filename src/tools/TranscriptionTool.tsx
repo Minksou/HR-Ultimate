@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { downloadBlob } from '../lib/files';
 import { tr } from '../lib/i18n';
+import { AiAction } from '../components/AiAction';
 
 /**
  * Transcription d'un entretien (MAQUETTE).
@@ -301,14 +302,14 @@ export function TranscriptionTool() {
 
         {view === 'ia' && <div className="ts-doc">
           <div className="ts-doc-head">
-            <span className="rs-paid">{tr('Avec votre clé IA', 'With your AI key')}</span>
-            <span className="small muted">{tr('L’IA lit la transcription et rédige une synthèse à transmettre. Les noms sont remplacés avant l’envoi (« Candidate A »), puis remis sur votre PC.', 'Names are replaced before sending.')}</span>
+            <span className="rs-paid">{tr('IA incluse ou votre abonnement', 'Built-in AI or your subscription')}</span>
+            <span className="small muted">{tr('L’IA lit la transcription et rédige une synthèse à transmettre. Avec l’IA incluse, rien ne quitte votre PC. Avec Claude ou ChatGPT, les noms sont remplacés avant (« Candidate A »).', 'AI summary.')}</span>
           </div>
           {!aiShown ? <div className="rs-empty">
             <p>{tr(`Synthèse pour : ${TYPES.find((x) => x.id === type)?.label}. Rubriques : profil, parcours, motivations, compétences, points forts, points de vigilance, conditions, avis.`, 'AI summary.')}</p>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setAiShown(true)}>{tr('Rédiger le compte rendu', 'Write the report')}</button>
+            <AiAction label={tr('Rédiger le compte rendu', 'Write the report')} onRun={() => setAiShown(true)} prompt={() => `Voici la transcription d'un entretien (${TYPES.find((x) => x.id === type)?.label}). Rédige un compte rendu à transmettre, avec les rubriques : En bref, Parcours, Motivations, Compétences démontrées, Points forts, Points de vigilance, Conditions, Avis. N'invente rien.\n\n${(segs ?? []).map((s) => `${['Recruteur', 'Candidate A'][s.who] ?? 'Personne'} : ${s.text}`).join('\n')}`} />
           </div> : <article className="ts-ai">
-            <p className="tpl-note small">{tr('Exemple rédigé pour la maquette, sur l’entretien d’exemple. Relisez toujours avant de transmettre.', 'Sample.')}</p>
+            <p className="tpl-note small">{tr('Résultat réel, tel quel : écrit par l’IA incluse (Qwen 3.5 4B) sur l’entretien d’exemple, en 1 minute, sur une machine comparable à un portable ordinaire. Relisez toujours avant de transmettre.', 'Sample.')}</p>
             {AI_TEXT.split('\n').map((l, i) => l.startsWith('# ') ? <h2 key={i}>{l.slice(2)}</h2> : l.startsWith('## ') ? <h3 key={i}>{l.slice(3)}</h3> : l.startsWith('- ') ? <li key={i}>{l.slice(2)}</li> : l.trim() ? <p key={i}>{l}</p> : null)}
           </article>}
         </div>}
@@ -318,37 +319,39 @@ export function TranscriptionTool() {
 }
 
 const AI_TEXT = `# Compte rendu d'entretien : Chargée RH (recrutement et formation)
-Entretien du ${new Date().toLocaleDateString('fr-FR')} · durée 3 min 44 (exemple)
-
 ## En bref
-Candidate solide sur le recrutement (5 ans d'expérience, cabinet puis industrie), motivée par un poste plus généraliste. Expérience partielle en formation, qu'elle reconnaît. Disponible début mars, prétentions 39 à 40 k€.
+La candidate possède un master en RH et 5 ans d'expérience cumulative, dont 3 ans en recrutement chez un cabinet et 2 ans en recrutement chez un industriel. Elle souhaite élargir son périmètre pour inclure la formation et l'intégration. Elle a démontré une capacité à résoudre un recrutement difficile en adaptant sa stratégie de sourcing.
 
 ## Parcours
-- Master GRH (Lyon).
-- 3 ans d'alternance en cabinet de recrutement (Altea Conseil) : sourcing, pré-qualification, 15 à 20 entretiens par semaine.
-- Depuis 2 ans, chargée de recrutement chez un industriel de 400 salariés (Valmeca) : recrutements de A à Z, production et maintenance.
+- Master en gestion des ressources humaines à Lyon.
+- 3 ans d'expérience en alternance chez Altea Conseil (cabinet de recrutement) en sourcing et entretiens pré-qualification.
+- 2 ans d'expérience en tant que chargée de recrutement chez Valmeca (400 salariés) sur les postes de production et maintenance.
 
 ## Motivations
-- Veut élargir son périmètre au-delà du recrutement : formation, intégration, développement RH.
-- Le poste (recrutement + formation) correspond à ce qu'elle cherche.
+- Désir de quitter un périmètre de recrutement trop limité pour toucher à la formation et à l'intégration.
+- L'annonce du poste correspond parfaitement à son souhait d'élargir ses missions vers le développement RH.
 
 ## Compétences démontrées
-- Recrutement difficile réussi : technicien de maintenance de nuit, poste ouvert depuis 6 mois ; portes ouvertes, partenariat France Travail et lycées pro, annonce revue avec le manager ; 2 recrutements en 7 semaines.
-- Formation : a repris le plan de développement des compétences pendant 5 mois (inscriptions, OPCO, habilitations électriques).
+- Gestion du recrutement de A à Z sur des postes techniques et de production.
+- Organisation du sourcing et gestion des entretiens.
+- Réalisation d'une journée portes ouvertes et collaboration avec France Travail et des lycées professionnels.
+- Gestion temporaire d'un plan de développement des compétences et suivi des habilitations.
 
 ## Points forts
-- Organisation, relationnel avec les managers.
-- Esprit d'initiative et résultats chiffrés.
-- Honnêteté sur ses limites.
+- Organisation et gestion des délais avec les managers.
+- Relationnel avec les managers et capacité à faire avancer les dossiers.
+- Adaptabilité démontrée lors de la résolution d'un recrutement difficile.
 
 ## Points de vigilance
-- N'a jamais construit un plan de formation complet.
-- Prise de parole en public à renforcer (formation suivie l'an dernier).
+- N'a jamais construit un plan de formation complet de A à Z.
+- Admet une prise de parole en public comme axe d'amélioration.
 
-## Conditions
-- Préavis : 2 mois, arrivée possible début mars.
-- Salaire actuel 36 k€ brut annuel, souhaite 39 à 40 k€.
-- Questions posées : organisation de l'équipe RH, télétravail.
+## Conditions (préavis, salaire, questions posées)
+- Préavis : 2 mois (début de contrat prévu début mars).
+- Salaire actuel : 36 000 € brut annuel.
+- Salaire demandé : Autour de 39 000 € à 40 000 € brut annuel.
+- Questions posées par la candidate : Organisation de l'équipe RH et possibilité de télétravail.
 
 ## Avis à transmettre
-Profil recommandé pour un second entretien avec la responsable RH. Points à approfondir : construction d'un plan de formation, aisance en animation de réunions, écart de prétentions.`;
+La candidate est une profils opérationnelle avec une expérience terrain solide, mais elle manque d'expérience en construction de plans de formation complets. Son profil semble adapté pour un poste où la partie recrutement est prépondérante, avec une progression possible sur la formation.
+`;

@@ -155,7 +155,7 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
             <strong>{tr('En bref', 'In short')}</strong>
             <span className="muted small">{tr('Phrases clés repérées par le logiciel, gratuit', 'Key sentences, free')}</span>
             <span className="grow" />
-            <button type="button" className="btn btn-ghost btn-sm" title={tr('Disponible si vous ajoutez votre clé IA dans les réglages', 'Needs your AI key')}>{tr('Résumé IA', 'AI summary')}</button>
+            <button type="button" className="btn btn-ghost btn-sm" title={tr('Avec l’IA incluse ou votre abonnement (Réglages)', 'Built-in AI or subscription')}>{tr('Résumé IA', 'AI summary')}</button>
           </div>
           <ul>{brief.map((s, i) => <li key={i}>{s}</li>)}</ul>
         </div>
@@ -446,7 +446,7 @@ function Recap({ items, srcById, onOpen }: ListProps) {
           <button type="button" className="btn btn-icon" aria-label={tr('Période suivante', 'Next')} disabled={offset >= 0} onClick={() => setOffset(offset + 1)}>›</button>
         </div>
         <span className="grow" />
-        <button type="button" className="btn btn-ghost btn-sm" title={tr('Disponible si vous ajoutez votre clé IA dans les réglages', 'Needs your AI key')}>{tr('Rédiger avec l’IA', 'Write with AI')}</button>
+        <button type="button" className="btn btn-ghost btn-sm" title={tr('Avec l’IA incluse ou votre abonnement (Réglages)', 'Built-in AI or subscription')}>{tr('Rédiger avec l’IA', 'Write with AI')}</button>
       </div>
 
       <div className="vl-recap-sum">

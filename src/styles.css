@@ -1067,3 +1067,21 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .ts-ai h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
 .ts-ai li { margin: 0 0 .25rem 1.2rem; }
 .ts-ai p { margin: 0 0 .5rem; }
+
+/* ───────── Réglages IA + bouton IA commun (maquette) ───────── */
+.ai-action { display: flex; flex-direction: column; gap: .4rem; margin-top: .6rem; }
+.ai-action-row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.ai-action-note { margin: 0; max-width: 70ch; }
+.ai-paste { display: flex; flex-direction: column; gap: .4rem; margin-top: .3rem; }
+.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.st-card p { margin: 0; }
+.st-models { display: flex; flex-direction: column; gap: .5rem; }
+.st-model { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; row-gap: .1rem; padding: .7rem .8rem; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--paper); cursor: pointer; }
+.st-model input { grid-row: span 3; margin-top: .2rem; }
+.st-model.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.st-model.dim { opacity: .55; }
+.st-model-top { display: flex; align-items: center; gap: .5rem; }
+.st-on { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--paper); border-radius: 12px; padding: .7rem .9rem; }
+.st-provider { align-self: flex-start; }
+.st-adv { align-self: flex-start; }
+@media (max-width: 1000px) { .st-grid { grid-template-columns: 1fr; } }
