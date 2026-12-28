@@ -899,3 +899,36 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .home-files .drop-any, .home-files > :last-child { min-height: 0; }
 @media (max-width: 1100px) { .home-today, .home-missions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .home-today, .home-missions, .home-files { grid-template-columns: 1fr; } }
+
+/* Veille : récap, historique, lien d'origine, suppression */
+.vl-origin { display: inline-flex; align-items: center; gap: .45rem; font-weight: 600; font-size: .92rem; color: var(--ink); text-decoration: none; border: 1px solid var(--line-mid); border-radius: 10px; padding: .45rem .75rem; margin: -.3rem 0 1.1rem; background: var(--paper); }
+.vl-origin:hover { border-color: var(--ink); }
+.vl-origin .muted { font-weight: 400; font-size: .82rem; }
+.vl-recap-bar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.vl-period { display: flex; align-items: center; gap: .5rem; }
+.vl-period strong { min-width: 15rem; text-align: center; font-size: 1.05rem; }
+.vl-recap-sum { display: grid; grid-template-columns: auto auto 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+.vl-recap-sum > div { background: var(--tile); border: 1px solid var(--line-soft); border-radius: 14px; padding: .9rem 1.1rem; display: flex; flex-direction: column; min-width: 9rem; }
+.vl-recap-sum b { font-size: 1.8rem; line-height: 1.1; }
+.vl-recap-sum span { color: var(--ink-3); font-size: .88rem; }
+.vl-recap-subjects .vl-theme { text-transform: none; }
+.vl-recap-theme { margin-bottom: 1.25rem; }
+.vl-recap-theme h3 { display: flex; align-items: center; gap: .5rem; font-size: 1.08rem; margin: 0 0 .5rem; padding-bottom: .4rem; border-bottom: 1px solid var(--line-mid); }
+.vl-recap-theme h3 i { width: .65rem; height: .65rem; border-radius: 50%; }
+.vl-recap-theme ul { list-style: none; margin: 0; padding: 0; }
+.vl-line { padding: .7rem 0; border-bottom: 1px solid var(--line-soft); }
+.vl-line-title { border: none; background: none; padding: 0; font: inherit; font-weight: 600; font-size: 1rem; text-align: left; cursor: pointer; color: inherit; }
+.vl-line-title:hover { text-decoration: underline; }
+.vl-line-key { margin: .3rem 0 .35rem; color: var(--ink-2); line-height: 1.5; max-width: 90ch; }
+.vl-line-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; margin-top: .25rem; }
+.vl-official { font-weight: 600; color: #1f6fb2; }
+.vl-line-link { display: inline-flex; align-items: center; gap: .25rem; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.vl-line-link:hover { text-decoration: underline; }
+.vl-hist > p { margin: 0 0 .8rem; }
+.vl-del { display: inline-flex; align-items: center; gap: .3rem; color: var(--ink-2); }
+.vl-del:hover { color: #b42318; border-color: #b42318 !important; }
+.vl-confirm { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--ink); }
+.vl-danger { background: #b42318 !important; color: #fff !important; border-color: #b42318 !important; }
+@media (max-width: 800px) { .vl-recap-sum { grid-template-columns: 1fr 1fr; } .vl-recap-subjects { grid-column: 1 / -1; } }
+
+.vl-acard-theme.static { margin-top: 0; padding-top: 0; }

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
 import {
-  BUILTIN_SOURCES, DEMO_ITEMS, KIND_LABEL, THEMES, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
+  ALL_ITEMS, BUILTIN_SOURCES, DEMO_ITEMS, REF_DATE, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, THEMES, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
   quickSummary, saveCustomSources, saveFavs, saveHidden, saveRead, saveTopics, sourceStats, type Item, type Source, type SourceKind, type Theme,
 } from '../lib/veille';
 
-type Tab = 'une' | 'sujets' | 'favoris' | 'sources';
+type Tab = 'une' | 'recap' | 'historique' | 'sujets' | 'favoris' | 'sources';
 
 function useLocal<T>(load: () => T) {
   const [v, setV] = useState(load);
@@ -35,6 +35,12 @@ const KIND_ICON: Record<SourceKind, React.ReactNode> = { officiel: <KindIcon kin
 function Star({ on, size = 18 }: { on: boolean; size?: number }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...ico} fill={on ? 'currentColor' : 'none'}><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>;
 }
+function TrashIcon({ size = 15 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...ico}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>;
+}
+function ExternalIcon({ size = 15 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...ico}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>;
+}
 function Play({ size = 22 }: { size?: number }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>;
 }
@@ -62,6 +68,7 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
         {!page && <button type="button" className="btn btn-icon" aria-label={tr('Fermer', 'Close')} onClick={onClose}>×</button>}
       </div>
       <h2>{it.title}</h2>
+      <a className="vl-origin" href={it.url} target="_blank" rel="noreferrer"><ExternalIcon />{it.video ? tr('Voir la vidéo sur YouTube', 'Watch on YouTube') : tr('Lire l’article sur le site d’origine', 'Read on the original site')}<span className="muted">{hostOf(it.url)}</span></a>
       {it.video && (
         <div className="vl-player">
           <span className="vl-play"><Play /></span>
@@ -96,7 +103,14 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
 
 /* ───────────── Page « Mes sources » ───────────── */
 
-function SourcesPage({ sources, custom, hidden }: { sources: Source[]; custom: Source[]; hidden: string[] }) {
+function SourcesPage({ sources, custom, hidden, removed }: { sources: Source[]; custom: Source[]; hidden: string[]; removed: string[] }) {
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const remove = (s: Source) => {
+    if (s.builtin) saveRemoved([...removed, s.id]);
+    else saveCustomSources(custom.filter((c) => c.id !== s.id));
+    saveHidden(hidden.filter((h) => h !== s.id));
+    setConfirmDel(null);
+  };
   const [filter, setFilter] = useState<SourceKind | 'toutes' | 'actives' | 'inactives'>('toutes');
   const [find, setFind] = useState('');
   const [link, setLink] = useState('');
@@ -190,6 +204,7 @@ function SourcesPage({ sources, custom, hidden }: { sources: Source[]; custom: S
         <span className="grow" />
         <div className="vl-srcbar-right">
         <input className="filter vl-find" value={find} placeholder={tr('Chercher une source…', 'Find a source…')} onChange={(e) => setFind(e.target.value)} />
+        {removed.length > 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => saveRemoved([])}>{tr(`Remettre les sources de base supprimées (${removed.length})`, 'Restore removed sources')}</button>}
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => saveHidden([])}>{tr('Tout activer', 'Enable all')}</button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => saveHidden(sources.map((s) => s.id))}>{tr('Tout désactiver', 'Disable all')}</button>
         </div>
@@ -219,7 +234,12 @@ function SourcesPage({ sources, custom, hidden }: { sources: Source[]; custom: S
                 <span>{st.count} {st.count > 1 ? 'articles' : 'article'}{st.last ? ` · ${tr('dernier le', 'last')} ${dateFr(st.last)}` : ''}</span>
                 {s.paywall && <span>{tr('En partie payant', 'Partly paywalled')}</span>}
                 <span className="grow" />
-                {s.builtin ? <span>{tr('Fournie avec le logiciel', 'Built-in')}</span> : <button type="button" className="linklike" onClick={() => saveCustomSources(custom.filter((c) => c.id !== s.id))}>{tr('Supprimer', 'Delete')}</button>}
+                <span>{s.builtin ? tr('Fournie avec le logiciel', 'Built-in') : tr('Ajoutée par vous', 'Added by you')}</span>
+                {confirmDel === s.id ? (
+                  <span className="vl-confirm">{tr('Supprimer ?', 'Delete?')} <button type="button" className="btn btn-sm vl-danger" onClick={() => remove(s)}>{tr('Oui, supprimer', 'Yes')}</button> <button type="button" className="linklike" onClick={() => setConfirmDel(null)}>{tr('Annuler', 'Cancel')}</button></span>
+                ) : (
+                  <button type="button" className="btn btn-ghost btn-sm vl-del" onClick={() => setConfirmDel(s.id)}><TrashIcon />{tr('Supprimer', 'Delete')}</button>
+                )}
               </div>
             </div>
           );
@@ -307,6 +327,119 @@ function ArticleCard({ it, source, isNew, fav, onOpen }: CardProps) {
   );
 }
 
+/* ───────────── Récap semaine / mois ───────────── */
+
+type ListProps = { items: Item[]; srcById: (id: string) => Source | undefined; onOpen: (it: Item) => void };
+
+function Line({ it, src, onOpen, brief }: { it: Item; src?: Source; onOpen: () => void; brief?: boolean }) {
+  const key = useMemo(() => (brief ? quickSummary(it.body, 1)[0] ?? it.summary : ''), [it, brief]);
+  return (
+    <li className="vl-line">
+      <button type="button" className="vl-line-title" onClick={onOpen}>{it.title}</button>
+      {brief && <p className="vl-line-key">{key}</p>}
+      <div className="vl-line-meta small muted">
+        {src && <span className="vl-meta-src"><KindIcon kind={src.kind} size={13} />{src.name}</span>}
+        <span>{dateFr(it.date)}</span>
+        {src?.kind === 'officiel' && <span className="vl-official">{tr('Source officielle', 'Official')}</span>}
+        <a href={it.url} target="_blank" rel="noreferrer" className="vl-line-link"><ExternalIcon size={13} />{tr('Source', 'Source')}</a>
+      </div>
+    </li>
+  );
+}
+
+function Recap({ items, srcById, onOpen }: ListProps) {
+  const [kind, setKind] = useState<'semaine' | 'mois'>('semaine');
+  const startOffset = (k: 'semaine' | 'mois') => { const b = periodBounds(k, REF_DATE, 0); return items.filter((it) => it.date >= b.from && it.date <= b.to).length < 3 ? -1 : 0; };
+  const [offset, setOffset] = useState(() => startOffset('semaine'));
+  const p = periodBounds(kind, REF_DATE, offset);
+  const inPeriod = items.filter((it) => it.date >= p.from && it.date <= p.to);
+  const official = (it: Item) => (srcById(it.sourceId)?.kind === 'officiel' ? 0 : 1);
+  const subjects = topSubjects(inPeriod);
+  const nSources = new Set(inPeriod.map((it) => it.sourceId)).size;
+  const hasOlder = items.some((it) => it.date < p.from);
+  return (
+    <div className="vl-recap">
+      <div className="vl-recap-bar">
+        <div className="seg">
+          <button type="button" className={kind === 'semaine' ? 'active' : ''} onClick={() => { setKind('semaine'); setOffset(startOffset('semaine')); }}>{tr('Semaine', 'Week')}</button>
+          <button type="button" className={kind === 'mois' ? 'active' : ''} onClick={() => { setKind('mois'); setOffset(startOffset('mois')); }}>{tr('Mois', 'Month')}</button>
+        </div>
+        <div className="vl-period">
+          <button type="button" className="btn btn-icon" aria-label={tr('Période précédente', 'Previous')} disabled={!hasOlder} onClick={() => setOffset(offset - 1)}>‹</button>
+          <strong>{p.label}</strong>
+          <button type="button" className="btn btn-icon" aria-label={tr('Période suivante', 'Next')} disabled={offset >= 0} onClick={() => setOffset(offset + 1)}>›</button>
+        </div>
+        <span className="grow" />
+        <button type="button" className="btn btn-ghost btn-sm" title={tr('Disponible si vous ajoutez votre clé IA dans les réglages', 'Needs your AI key')}>{tr('Rédiger avec l’IA', 'Write with AI')}</button>
+      </div>
+
+      <div className="vl-recap-sum">
+        <div><b>{inPeriod.length}</b><span>{tr('articles et vidéos', 'items')}</span></div>
+        <div><b>{nSources}</b><span>{tr('sources', 'sources')}</span></div>
+        <div className="vl-recap-subjects">
+          <span className="small muted">{tr('Sujets qui reviennent', 'Recurring topics')}</span>
+          <div className="vl-chips">{subjects.length ? subjects.map((w) => <span key={w} className="vl-theme">{w}</span>) : <span className="muted small">{tr('Pas de sujet récurrent sur cette période.', 'None.')}</span>}</div>
+        </div>
+      </div>
+
+      {inPeriod.length ? THEMES.map((t) => {
+        const group = inPeriod.filter((it) => it.theme === t.id).sort((a, b) => official(a) - official(b) || b.date.localeCompare(a.date));
+        if (!group.length) return null;
+        return (
+          <section key={t.id} className="vl-recap-theme">
+            <h3><i style={{ background: t.color }} />{t.label} <span className="muted small">{group.length}</span></h3>
+            <ul>{group.map((it) => <Line key={it.id} it={it} src={srcById(it.sourceId)} onOpen={() => onOpen(it)} brief />)}</ul>
+          </section>
+        );
+      }) : <div className="empty-box"><p>{tr('Aucun article sur cette période.', 'Nothing in this period.')}</p></div>}
+    </div>
+  );
+}
+
+/* ───────────── Historique (tout est gardé) ───────────── */
+
+function History({ items, srcById, onOpen }: ListProps) {
+  const [q, setQ] = useState('');
+  const [theme, setTheme] = useState<Theme | 'tous'>('tous');
+  const [range, setRange] = useState<'tout' | '1' | '3' | '12'>('tout');
+  let list = items;
+  if (range !== 'tout') {
+    const d = new Date(`${REF_DATE}T12:00:00`); d.setMonth(d.getMonth() - Number(range));
+    const from = d.toISOString().slice(0, 10);
+    list = list.filter((it) => it.date >= from);
+  }
+  if (theme !== 'tous') list = list.filter((it) => it.theme === theme);
+  if (q.trim()) list = list.filter((it) => matches(it, q));
+  const months = [...new Set(list.map((it) => it.date.slice(0, 7)))];
+  const oldest = items[items.length - 1]?.date;
+  return (
+    <div className="vl-hist">
+      <p className="muted small">{tr(`Tous les articles sont gardés sur votre ordinateur, sans limite de durée. ${items.length} articles conservés depuis le ${oldest ? dateFr(oldest) : '…'}.`, 'Everything is kept on your computer.')}</p>
+      <div className="vl-filters">
+        <input className="filter vl-search" value={q} placeholder={tr('Chercher dans tout l’historique : rupture conventionnelle, CSE, DSN…', 'Search the whole history…')} onChange={(e) => setQ(e.target.value)} />
+        <div className="seg">
+          {([['tout', tr('Tout', 'All')], ['1', tr('1 mois', '1 month')], ['3', tr('3 mois', '3 months')], ['12', tr('1 an', '1 year')]] as const).map(([v, l]) => <button key={v} type="button" className={range === v ? 'active' : ''} onClick={() => setRange(v)}>{l}</button>)}
+        </div>
+      </div>
+      <div className="vl-themes">
+        <button type="button" className={`chip-tool${theme === 'tous' ? ' on' : ''}`} onClick={() => setTheme('tous')}>{tr('Tous les thèmes', 'All')}</button>
+        {THEMES.map((t) => <button key={t.id} type="button" className={`chip-tool${theme === t.id ? ' on' : ''}`} onClick={() => setTheme(theme === t.id ? 'tous' : t.id)}><i style={{ background: t.color }} />{t.label}</button>)}
+      </div>
+      {q.trim() && <p className="small"><strong>{list.length}</strong> {tr(`résultat${list.length > 1 ? 's' : ''} pour « ${q.trim()} »`, 'results')}</p>}
+      {months.length ? months.map((m) => {
+        const label = new Date(`${m}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        const group = list.filter((it) => it.date.startsWith(m));
+        return (
+          <section key={m} className="vl-recap-theme">
+            <h3>{label.charAt(0).toUpperCase() + label.slice(1)} <span className="muted small">{group.length}</span></h3>
+            <ul>{group.map((it) => <Line key={it.id} it={it} src={srcById(it.sourceId)} onOpen={() => onOpen(it)} />)}</ul>
+          </section>
+        );
+      }) : <div className="empty-box"><p>{tr('Aucun article ne correspond.', 'Nothing matches.')}</p></div>}
+    </div>
+  );
+}
+
 /* ───────────── Écran principal ───────────── */
 
 export function VeilleTool() {
@@ -319,10 +452,12 @@ export function VeilleTool() {
   const favs = useLocal(loadFavs);
   const readIds = useLocal(loadRead);
   const topics = useLocal(loadTopics);
-  const sources = useMemo(() => [...BUILTIN_SOURCES, ...custom], [custom]);
+  const removed = useLocal(loadRemoved);
+  const sources = useMemo(() => [...BUILTIN_SOURCES.filter((b) => !removed.includes(b.id)), ...custom], [custom, removed]);
   const srcById = (id: string) => sources.find((s) => s.id === id);
 
-  const visible = DEMO_ITEMS.filter((it) => !hidden.includes(it.sourceId));
+  const known = ALL_ITEMS.filter((it) => !hidden.includes(it.sourceId) && sources.some((x) => x.id === it.sourceId));
+  const visible = known.filter((it) => DEMO_ITEMS.includes(it));
   const topicHits = (t: string) => visible.filter((it) => matches(it, t));
   let list = visible;
   if (tab === 'favoris') list = visible.filter((it) => favs.includes(it.id));
@@ -349,6 +484,8 @@ export function VeilleTool() {
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: 'une', label: tr('À la une', 'Latest'), count: unread },
+    { id: 'recap', label: tr('Récap', 'Digest') },
+    { id: 'historique', label: tr('Historique', 'History') },
     { id: 'sujets', label: tr('Mes sujets', 'My topics'), count: topics.length },
     { id: 'favoris', label: tr('Favoris', 'Saved'), count: favs.length },
     { id: 'sources', label: tr('Mes sources', 'My sources'), count: sources.length },
@@ -383,9 +520,9 @@ export function VeilleTool() {
         </div>
       </div>
 
-      {tab === 'sources' ? <SourcesPage sources={sources} custom={custom} hidden={hidden} /> : sel ? (
+      {tab === 'sources' ? <SourcesPage sources={sources} custom={custom} hidden={hidden} removed={removed} /> : sel ? (
         <Reader page it={sel} source={srcById(sel.sourceId)} fav={favs.includes(sel.id)} onFav={() => toggleFav(sel.id)} onClose={() => setSel(null)} />
-      ) : (
+      ) : tab === 'recap' ? <Recap items={known} srcById={srcById} onOpen={open} /> : tab === 'historique' ? <History items={known} srcById={srcById} onOpen={open} /> : (
         <>
           <div className="vl-filters">
             <input className="filter vl-search" value={q} placeholder={tr('Rechercher un sujet : rupture conventionnelle, télétravail, SMIC…', 'Search a topic…')} onChange={(e) => setQ(e.target.value)} />

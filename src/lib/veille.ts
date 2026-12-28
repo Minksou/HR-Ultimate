@@ -195,6 +195,33 @@ export const DEMO_ITEMS: Item[] = [
   } as Item)),
 ];
 
+/** Articles plus anciens : l'historique est gardé sur l'ordinateur, sans limite de durée. */
+const ARCHIVE: Item[] = ([
+  ['a1', 'urssaf', 'paie', '2026-11-27', 'Taux de cotisations : ce qui pourrait changer l’an prochain', 'Les pistes en discussion pour les cotisations patronales et les allègements généraux.', ['Plusieurs évolutions des cotisations patronales sont en discussion pour l’année prochaine.', 'Les allègements généraux sur les bas salaires pourraient être recalculés selon une nouvelle formule.']],
+  ['a2', 'cassation', 'droit', '2026-11-25', 'Licenciement pour faute grave : le délai pour agir rappelé par les juges', 'L’employeur doit engager la procédure dans un délai restreint après avoir connu les faits.', ['La faute grave suppose une réaction rapide de l’employeur après la découverte des faits.', 'Attendre trop longtemps peut faire perdre la qualification de faute grave.']],
+  ['a3', 'myrhline', 'recrutement', '2026-11-22', 'Entretien d’embauche : les questions interdites à éviter', 'Situation familiale, santé, opinions : ce que le recruteur ne peut pas demander.', ['Les questions posées en entretien doivent avoir un lien direct avec le poste.', 'Interroger un candidat sur sa situation familiale ou sa santé expose à un risque de discrimination.']],
+  ['a4', 'tissot', 'cse', '2026-11-20', 'Budget de fonctionnement du CSE : comment le calculer', 'Masse salariale de référence, taux applicables et versement : les règles de calcul.', ['Le budget de fonctionnement du CSE est calculé sur la masse salariale brute de l’entreprise.', 'Le taux dépend de l’effectif de l’entreprise.']],
+  ['a5', 'inrs', 'qvt', '2026-11-18', 'Risques psychosociaux : repérer les signaux d’alerte', 'Absentéisme, conflits, turnover : les indicateurs à suivre et les premières actions.', ['Certains indicateurs comme l’absentéisme ou le turnover peuvent révéler des risques psychosociaux.', 'Un plan d’action se construit avec les représentants du personnel et le service de santé au travail.']],
+  ['a6', 'legisocial', 'paie', '2026-11-15', 'Indemnité de rupture conventionnelle : régime social et fiscal', 'Plafonds d’exonération, forfait social, cas du salarié pouvant partir à la retraite.', ['L’indemnité de rupture conventionnelle suit un régime social particulier.', 'Le calcul dépend notamment de la situation du salarié vis-à-vis de la retraite.']],
+  ['a7', 'service-public', 'droit', '2026-11-12', 'Congé de naissance : les nouvelles règles expliquées', 'Durée, indemnisation et démarches pour le salarié et l’employeur.', ['Le congé de naissance permet au parent salarié de s’arrêter après l’arrivée de l’enfant.', 'L’employeur doit être prévenu dans les délais prévus par le Code du travail.']],
+  ['a8', 'cnil', 'rgpd', '2026-11-10', 'Vidéosurveillance au travail : ce qui est autorisé', 'Finalité, information des salariés, durée de conservation des images.', ['Les caméras ne peuvent pas filmer les salariés en permanence à leur poste sauf circonstances particulières.', 'Les salariés et le CSE doivent être informés avant la mise en place du dispositif.']],
+  ['a9', 'focus-rh', 'formation', '2026-11-06', 'Plan de développement des compétences : construire celui de l’année', 'Recenser les besoins, prioriser, budgéter : une méthode simple pour les PME.', ['Le plan de développement des compétences rassemble les formations prévues pour les salariés.', 'Les entretiens professionnels sont une source précieuse pour recenser les besoins.']],
+  ['a10', 'agefiph', 'egalite', '2026-11-03', 'Aménagement de poste : les aides disponibles', 'Matériel, organisation, accompagnement : comment financer l’adaptation d’un poste.', ['Un aménagement de poste peut être financé en partie par des aides dédiées.', 'Le médecin du travail est un interlocuteur clé pour définir les adaptations nécessaires.']],
+  ['a11', 'travail-gouv', 'droit', '2026-10-29', 'Travail le dimanche : les dérogations possibles', 'Dérogations permanentes, temporaires ou par zones : les règles à connaître.', ['Le repos dominical est la règle, mais plusieurs dérogations existent selon l’activité.', 'Les salariés concernés bénéficient de contreparties prévues par la loi ou par accord.']],
+  ['a12', 'parlons-rh', 'management', '2026-10-24', 'Entretiens annuels : former les managers en une demi-journée', 'Les points clés à transmettre pour des entretiens utiles et équitables.', ['Des managers formés mènent des entretiens plus utiles et plus équitables.', 'Une demi-journée suffit pour transmettre la méthode et les grilles d’évaluation.']],
+  ['a13', 'yt-travail', 'droit', '2026-10-20', 'Le contrat de travail à durée déterminée en 6 minutes (vidéo)', 'Cas de recours, durée, renouvellement et fin du CDD expliqués simplement.', ['Le CDD ne peut être conclu que dans des cas précis prévus par la loi.', 'La vidéo rappelle les règles de renouvellement et l’indemnité de fin de contrat.'], 6],
+  ['a14', 'village-justice', 'cse', '2026-10-15', 'Heures de délégation : utilisation et contrôle par l’employeur', 'Crédit d’heures, report, mutualisation et contestation.', ['Les élus du CSE disposent d’un crédit d’heures de délégation pour exercer leur mandat.', 'L’employeur peut contester l’usage des heures devant le juge, mais doit d’abord les payer.']],
+  ['a15', 'blog-rh', 'protection', '2026-10-09', 'Arrêt de travail : comment fonctionne la subrogation', 'L’employeur maintient le salaire et perçoit les indemnités journalières à la place du salarié.', ['Avec la subrogation, l’employeur verse le salaire et perçoit directement les indemnités journalières.', 'Elle peut être obligatoire selon la convention collective.']],
+  ['a16', 'wttj', 'recrutement', '2026-10-03', 'Marque employeur : les petites entreprises aussi peuvent se démarquer', 'Témoignages de salariés, transparence, réactivité : des leviers à moindre coût.', ['Une petite entreprise peut attirer des candidats sans gros budget.', 'Répondre vite et montrer les vraies conditions de travail fait déjà la différence.']],
+] as [string, string, Theme, string, string, string, string[], number?][]).map(([id, sourceId, theme, date, title, summary, body, minutes]) => ({
+  id, sourceId, theme, date, title, summary, body, url: BUILTIN_SOURCES.find((x) => x.id === sourceId)?.url ?? '', ...(minutes ? { video: { minutes } } : {}),
+} as Item));
+
+/** Tout l'historique, du plus récent au plus ancien. */
+export const ALL_ITEMS: Item[] = [...DEMO_ITEMS, ...ARCHIVE].sort((a, b) => b.date.localeCompare(a.date));
+/** Date de référence de la maquette (la plus récente). */
+export const REF_DATE = ALL_ITEMS[0].date;
+
 /* ───────────── Préférences (gardées sur cet ordinateur) ───────────── */
 
 const K_SOURCES = 'hr-veille-sources';
@@ -202,6 +229,7 @@ const K_HIDDEN = 'hr-veille-hidden';
 const K_FAVS = 'hr-veille-favs';
 const K_READ = 'hr-veille-read';
 const K_TOPICS = 'hr-veille-topics';
+const K_REMOVED = 'hr-veille-removed';
 
 function read<T>(k: string, d: T): T {
   try {
@@ -226,6 +254,9 @@ export const loadRead = () => read<string[]>(K_READ, []);
 export const saveRead = (l: string[]) => write(K_READ, l);
 export const loadTopics = () => read<string[]>(K_TOPICS, ['rupture conventionnelle', 'congés payés']);
 export const saveTopics = (l: string[]) => write(K_TOPICS, l);
+/** Sources fournies que l'utilisateur a supprimées. */
+export const loadRemoved = () => read<string[]>(K_REMOVED, []);
+export const saveRemoved = (l: string[]) => write(K_REMOVED, l);
 
 /** Devine le type et le nom d'une source à partir du lien collé. */
 export function guessSource(link: string): { kind: SourceKind; name: string; url: string } | null {
@@ -259,7 +290,7 @@ export const linkedinSearch = (q: string) => `https://www.linkedin.com/search/re
 
 /* ───────────── Résumé « En bref » (gratuit, sur l'ordinateur) ───────────── */
 
-const STOP = new Set('le la les un une des de du d l au aux et ou en à a est sont pour par sur dans avec ce cet cette ces qui que quoi dont il elle ils elles on se sa son ses leur leurs ne pas plus vous nous votre vos notre nos être avoir fait faire peut doit été comme mais aussi tout tous toute toutes si y lui même entre après avant chaque très'.split(' '));
+const STOP = new Set('le la les un une des de du d l au aux et ou en à a est sont pour par sur dans avec ce cet cette ces qui que quoi dont il elle ils elles on se sa son ses leur leurs ne pas plus vous nous votre vos notre nos être avoir fait faire peut doit été comme mais aussi tout tous toute toutes si y lui même entre après avant chaque très comment quoi points règles regles savoir faut video vidéo minutes ceux nouvelles nouveau preparer temps debut annee etapes faire point quels quelles ce comment'.split(' '));
 
 /** Garde les 3 phrases les plus représentatives de l'article, dans l'ordre du texte. */
 export function quickSummary(body: string[], max = 3): string[] {
@@ -285,3 +316,39 @@ export function sourceStats(id: string, items: Item[]) {
 }
 
 export const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+
+/* ───────────── Récap de la semaine / du mois (sans IA) ───────────── */
+
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Bornes de la période (lundi → dimanche, ou mois), décalée de `offset` périodes. */
+export function periodBounds(kind: 'semaine' | 'mois', ref: string, offset: number) {
+  const d = new Date(`${ref}T12:00:00`);
+  if (kind === 'semaine') {
+    const day = (d.getDay() + 6) % 7;
+    const from = new Date(d); from.setDate(d.getDate() - day + offset * 7);
+    const to = new Date(from); to.setDate(from.getDate() + 6);
+    return { from: isoDay(from), to: isoDay(to), label: `Semaine du ${from.getDate()} ${from.toLocaleDateString('fr-FR', { month: 'long' })} au ${to.getDate()} ${to.toLocaleDateString('fr-FR', { month: 'long' })}` };
+  }
+  const from = new Date(d.getFullYear(), d.getMonth() + offset, 1, 12);
+  const to = new Date(d.getFullYear(), d.getMonth() + offset + 1, 0, 12);
+  const m = from.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  return { from: isoDay(from), to: isoDay(to), label: m.charAt(0).toUpperCase() + m.slice(1) };
+}
+
+/** Sujets qui reviennent le plus dans les titres de la période. */
+export function topSubjects(items: Item[], n = 6): string[] {
+  const freq = new Map<string, { w: string; c: number }>();
+  items.forEach((it) => {
+    const seen = new Set<string>();
+    it.title.split(/[^A-Za-zÀ-ÿ'’-]+/).forEach((raw) => {
+      const w = raw.replace(/^[ldLD]['’]/, '');
+      const k = fold(w);
+      if (k.length < 4 || STOP.has(k) || seen.has(k)) return;
+      seen.add(k);
+      const e = freq.get(k) ?? { w: w.toLowerCase(), c: 0 };
+      e.c += 1; freq.set(k, e);
+    });
+  });
+  return [...freq.values()].filter((e) => e.c > 1).sort((a, b) => b.c - a.c).slice(0, n).map((e) => e.w);
+}
