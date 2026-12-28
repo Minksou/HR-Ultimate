@@ -19,6 +19,28 @@ const K_SAVED = 'hr-recherche-historique';
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) as T : d; } catch { return d; } };
 const write = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v));
 
+/** Texte d'un fichier joint, lu sur l'ordinateur (PDF, Word, texte). */
+async function extractText(file: File): Promise<string> {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.pdf')) {
+    const { openPdf } = await import('../lib/pdfjs');
+    const { pageText } = await import('../lib/pdftext');
+    const doc = await openPdf(new Uint8Array(await file.arrayBuffer()));
+    const parts: string[] = [];
+    for (let i = 1; i <= Math.min(doc.numPages, 40); i++) parts.push((await pageText(doc, i)).boxes.map((b) => b.str).join(' '));
+    return parts.join('\n');
+  }
+  if (name.endsWith('.docx')) {
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
+    return xml.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&apos;/g, '’').replace(/&quot;/g, '"');
+  }
+  return file.text();
+}
+
+interface Attached { name: string; size: number; words: number; text: string }
+
 const EMPTY_CTX: Context = { sector: '', ccn: '', size: '', region: '' };
 const EXAMPLE = {
   question: 'Une salariée en forfait jours demande à réduire son temps de travail pendant six mois pour accompagner un parent gravement malade. Peut-on refuser ? Quelles options avons-nous, et comment adapter son forfait ?',
@@ -58,6 +80,20 @@ function keywords(q: string) {
 }
 
 export function ResearchTool() {
+  const [mode, setMode] = useState<'cas' | 'theme'>('cas');
+  const [files, setFiles] = useState<Attached[]>([]);
+  const [reading, setReading] = useState(false);
+  const addFiles = async (list: FileList | null) => {
+    if (!list) return;
+    setReading(true);
+    const out: Attached[] = [];
+    for (const f of Array.from(list)) {
+      try { const text = await extractText(f); out.push({ name: f.name, size: f.size, words: text.split(/\s+/).filter(Boolean).length, text }); }
+      catch { out.push({ name: f.name, size: f.size, words: 0, text: '' }); }
+    }
+    setFiles((x) => [...x, ...out]);
+    setReading(false);
+  };
   const [question, setQuestion] = useState('');
   const [ctx, setCtx] = useState<Context>(() => read(K_CTX, EMPTY_CTX));
   const [keepCtx, setKeepCtx] = useState(true);
@@ -94,18 +130,31 @@ export function ResearchTool() {
     <section className="tool tool-wide vl rs">
       <div className="vl-head">
         <h1>{tr('Recherche approfondie', 'In-depth research')}</h1>
-        <p className="muted">{tr('Un cas précis, peu documenté ? Décrivez-le avec le contexte de votre entreprise : le logiciel rassemble les textes, la jurisprudence et les fiches utiles, et peut rédiger un dossier complet.', 'Describe a specific case and get a research file.')}</p>
+        <p className="muted">{tr('Un cas dans votre entreprise ou un thème très précis : le logiciel rassemble les textes officiels, la jurisprudence, votre convention collective et vos documents, et peut rédiger un dossier complet.', 'Research a case or a specific topic.')}</p>
       </div>
       <p className="tpl-note">{tr('Maquette : les liens de recherche fonctionnent déjà ; le dossier rédigé ci-dessous est un exemple de ce que produira l’IA.', 'Mock-up.')}</p>
 
       <div className="rs-layout">
         <div className="rs-form">
+          <div className="seg rs-mode">
+            <button type="button" className={mode === 'cas' ? 'active' : ''} onClick={() => setMode('cas')}>{tr('Un cas dans mon entreprise', 'A case')}</button>
+            <button type="button" className={mode === 'theme' ? 'active' : ''} onClick={() => setMode('theme')}>{tr('Un thème précis', 'A topic')}</button>
+          </div>
           <div className="rs-card">
-            <div className="rs-card-head"><strong>{tr('Votre cas', 'Your case')}</strong><button type="button" className="linklike small" onClick={() => load(EXAMPLE)}>{tr('Essayer avec un exemple', 'Try an example')}</button></div>
-            <textarea className="rs-question" rows={5} value={question} placeholder={tr('Décrivez la situation et votre question, avec les faits et les dates importantes…', 'Describe the situation…')} onChange={(e) => setQuestion(e.target.value)} />
+            <div className="rs-card-head"><strong>{mode === 'cas' ? tr('Votre cas', 'Your case') : tr('Le thème', 'The topic')}</strong>{mode === 'cas' ? <button type="button" className="linklike small" onClick={() => load(EXAMPLE)}>{tr('Essayer avec un exemple', 'Try an example')}</button> : <button type="button" className="linklike small" onClick={() => setQuestion('Forfait jours : conditions de validité de la convention et suivi de la charge de travail')}>{tr('Essayer avec un exemple', 'Try an example')}</button>}</div>
+            <textarea className="rs-question" rows={mode === 'cas' ? 5 : 3} value={question} placeholder={mode === 'cas' ? tr('Décrivez la situation et votre question, avec les faits et les dates importantes…', 'Describe the situation…') : tr('Ex. : travail de nuit dans le commerce, clause de non-concurrence, indemnités de grand déplacement…', 'Topic…')} onChange={(e) => setQuestion(e.target.value)} />
           </div>
 
           <div className="rs-card">
+            <div className="rs-card-head"><strong>{tr('Documents à lire', 'Documents')}</strong><span className="muted small">{tr('PDF, Word ou texte · lus sur votre ordinateur', 'Read on your computer')}</span></div>
+            <label className="rs-drop">
+              <input type="file" multiple accept=".pdf,.docx,.txt" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+              {reading ? tr('Lecture en cours…', 'Reading…') : tr('Ajouter un fichier : contrat, avenant, accord d’entreprise, courrier…', 'Add a file')}
+            </label>
+            {files.length > 0 && <ul className="rs-files">{files.map((f, i) => <li key={i}><span className="grow">{f.name}</span><span className="muted small">{f.words ? `${f.words.toLocaleString('fr-FR')} mots lus` : tr('illisible', 'unreadable')}</span><button type="button" className="vl-chip-x" aria-label={tr('Retirer', 'Remove')} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button></li>)}</ul>}
+          </div>
+
+          {mode === 'cas' && <div className="rs-card">
             <div className="rs-card-head"><strong>{tr('Votre entreprise', 'Your company')}</strong><label className="small rs-keep"><input type="checkbox" checked={keepCtx} onChange={(e) => setKeepCtx(e.target.checked)} /> {tr('Garder pour mes prochaines recherches', 'Remember')}</label></div>
             <div className="rs-grid">
               <label className="field">{tr('Secteur d’activité', 'Sector')}<input value={ctx.sector} placeholder="Ex. : commerce de détail" onChange={(e) => setCtx({ ...ctx, sector: e.target.value })} /></label>
@@ -113,9 +162,13 @@ export function ResearchTool() {
               <label className="field">{tr('Effectif', 'Headcount')}<select value={ctx.size} onChange={(e) => setCtx({ ...ctx, size: e.target.value })}><option value="">—</option>{SIZES.map((x) => <option key={x}>{x}</option>)}</select></label>
               <label className="field">{tr('Région (facultatif)', 'Region')}<input value={ctx.region} placeholder="Ex. : Alsace-Moselle" onChange={(e) => setCtx({ ...ctx, region: e.target.value })} /></label>
             </div>
-          </div>
+          </div>}
+          {mode === 'theme' && <div className="rs-card">
+            <div className="rs-card-head"><strong>{tr('Convention collective (facultatif)', 'Collective agreement')}</strong></div>
+            <input className="filter rs-ccn" value={ctx.ccn} placeholder="Ex. : Syntec (IDCC 1486)" onChange={(e) => setCtx({ ...ctx, ccn: e.target.value })} />
+          </div>}
 
-          <div className="rs-card">
+          {mode === 'cas' && <div className="rs-card">
             <div className="rs-card-head"><strong>{tr('Personnes concernées', 'People involved')}</strong><span className="muted small">{tr('Les noms ne quittent jamais votre ordinateur', 'Names never leave your computer')}</span></div>
             <div className="rs-people">
               {people.map((p, i) => <span key={i} className="chip-tool rs-person">{p.name} <span className="muted">· {p.role}</span><button type="button" className="vl-chip-x" aria-label={tr('Retirer', 'Remove')} onClick={() => setPeople(people.filter((_, j) => j !== i))}>×</button></span>)}
@@ -125,7 +178,7 @@ export function ResearchTool() {
               <input className="filter" value={pRole} placeholder={tr('Rôle', 'Role')} onChange={(e) => setPRole(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addPerson()} />
               <button type="button" className="btn btn-ghost btn-sm" disabled={!pName.trim()} onClick={addPerson}>{tr('Ajouter', 'Add')}</button>
             </div>
-          </div>
+          </div>}
 
           <div className="rs-card">
             <div className="rs-card-head"><strong>{tr('Où chercher', 'Where to search')}</strong></div>
@@ -157,7 +210,7 @@ export function ResearchTool() {
             </div>
           ) : (
             <>
-              <div className="rs-privacy">
+              {(mode === 'cas' || anon.map.length > 0) && <div className="rs-privacy">
                 <div className="rs-privacy-head"><Shield /><strong>{tr('Protection des données', 'Data protection')}</strong></div>
                 {anon.map.length ? (
                   <>
@@ -166,9 +219,19 @@ export function ResearchTool() {
                     <details><summary className="small">{tr('Voir le texte exact qui serait envoyé', 'See the exact text')}</summary><pre className="rs-pre">{anon.out}</pre></details>
                   </>
                 ) : <p className="small">{tr('Aucun nom indiqué. Pensez à ne pas écrire de nom dans la description : ajoutez plutôt les personnes ci-contre.', 'No names entered.')}</p>}
-              </div>
+              </div>}
 
-              <h2 className="vl-h2">{tr('Dossier de recherche', 'Research file')} <span className="muted small">{tr('gratuit', 'free')}</span></h2>
+              <h2 className="vl-h2">{tr('Dossier de recherche', 'Research file')} <span className="rs-free">{tr('Gratuit, sans IA', 'Free, no AI')}</span></h2>
+              {files.some((f) => f.words) && (
+                <div className="rs-filehits">
+                  <strong className="small">{tr('Dans vos documents', 'In your documents')}</strong>
+                  {files.filter((f) => f.words).map((f) => {
+                    const ws = kw.split(' ').filter((w) => w.length > 4);
+                    const sents = (f.text.match(/[^.!?\n]+[.!?]?/g) ?? []).filter((x) => ws.some((w) => x.toLowerCase().includes(w))).slice(0, 3);
+                    return <div key={f.name} className="small"><span className="strong">{f.name}</span>{sents.length ? <ul>{sents.map((x, i) => <li key={i}>« {x.trim().slice(0, 220)} »</li>)}</ul> : <p className="muted">{tr('Aucun passage lié trouvé pour ces mots.', 'No matching passage.')}</p>}</div>;
+                  })}
+                </div>
+              )}
               <p className="muted small">{tr(`Recherche lancée avec : « ${kw || question} »${ctx.ccn ? ` · ${ctx.ccn}` : ''}`, 'Search terms')}</p>
               <div className="rs-links">
                 {SEARCHES.filter((s) => where.includes(s.id)).map((s) => {
@@ -192,7 +255,7 @@ export function ResearchTool() {
 
               <div className="rs-ai">
                 <div className="rs-ai-head">
-                  <div><strong>{tr('Dossier rédigé par l’IA', 'AI-written file')}</strong><p className="muted small">{tr('Avec votre clé IA : une réponse structurée, adaptée à votre entreprise, avec chaque source citée.', 'With your AI key.')}</p></div>
+                  <div><strong>{tr('Dossier rédigé par l’IA', 'AI-written file')}</strong> <span className="rs-paid">{tr('Avec votre clé IA', 'With your AI key')}</span><p className="muted small">{tr('Avec votre clé IA : une réponse structurée, adaptée à votre entreprise, avec chaque source citée.', 'With your AI key.')}</p></div>
                   <button type="button" className="btn btn-primary" onClick={() => setAi(true)}>{tr('Rédiger le dossier', 'Write the file')}</button>
                 </div>
                 {ai && <AiReport restore={restore} />}
