@@ -7,7 +7,7 @@
  * par l'application Windows, sans serveur, une fois la maquette validée.
  */
 
-export type Theme = 'droit' | 'paie' | 'recrutement' | 'qvt' | 'formation' | 'management';
+export type Theme = 'droit' | 'paie' | 'recrutement' | 'qvt' | 'formation' | 'management' | 'cse' | 'protection' | 'egalite' | 'rgpd';
 export type SourceKind = 'officiel' | 'presse' | 'blog' | 'youtube';
 
 export const THEMES: { id: Theme; label: string; color: string }[] = [
@@ -17,6 +17,10 @@ export const THEMES: { id: Theme; label: string; color: string }[] = [
   { id: 'qvt', label: 'QVT et santé', color: 'var(--mint)' },
   { id: 'formation', label: 'Formation', color: 'var(--lavender)' },
   { id: 'management', label: 'Management', color: 'var(--blue)' },
+  { id: 'cse', label: 'CSE et dialogue social', color: 'var(--coral)' },
+  { id: 'protection', label: 'Retraite et prévoyance', color: 'var(--yellow)' },
+  { id: 'egalite', label: 'Égalité et handicap', color: 'var(--lavender)' },
+  { id: 'rgpd', label: 'Données et RGPD', color: 'var(--mint)' },
 ];
 
 export const KIND_LABEL: Record<SourceKind, string> = { officiel: 'Officiel', presse: 'Presse RH', blog: 'Blog', youtube: 'YouTube' };
@@ -49,14 +53,32 @@ export interface Item {
 }
 
 export const BUILTIN_SOURCES: Source[] = [
-  { id: 'service-public', name: 'Service-Public.fr', kind: 'officiel', url: 'https://www.service-public.fr/particuliers/actualites', themes: ['droit', 'paie'], builtin: true },
-  { id: 'travail-gouv', name: 'Ministère du Travail', kind: 'officiel', url: 'https://travail-emploi.gouv.fr/actualites', themes: ['droit', 'formation'], builtin: true },
-  { id: 'urssaf', name: 'Urssaf', kind: 'officiel', url: 'https://www.urssaf.fr/accueil/actualites.html', themes: ['paie'], builtin: true },
+  // Officiel
+  { id: 'service-public', name: 'Service-Public.fr (Entreprendre)', kind: 'officiel', url: 'https://entreprendre.service-public.gouv.fr/actualites', themes: ['droit', 'paie', 'protection'], builtin: true },
+  { id: 'travail-gouv', name: 'Ministère du Travail', kind: 'officiel', url: 'https://travail-emploi.gouv.fr/actualites', themes: ['droit', 'formation', 'egalite'], builtin: true },
+  { id: 'urssaf', name: 'Urssaf', kind: 'officiel', url: 'https://www.urssaf.fr/accueil/actualites.html', themes: ['paie', 'protection'], builtin: true },
+  { id: 'cnil', name: 'CNIL', kind: 'officiel', url: 'https://www.cnil.fr/fr/actualites', themes: ['rgpd', 'recrutement'], builtin: true },
+  { id: 'inrs', name: 'INRS (santé et sécurité au travail)', kind: 'officiel', url: 'https://www.inrs.fr/actualites.html', themes: ['qvt'], builtin: true },
+  { id: 'france-travail', name: 'France Travail – Employeurs', kind: 'officiel', url: 'https://www.francetravail.fr/employeur', themes: ['recrutement', 'formation'], builtin: true },
+  { id: 'cassation', name: 'Cour de cassation – Chambre sociale', kind: 'officiel', url: 'https://www.courdecassation.fr', themes: ['droit', 'cse'], builtin: true },
+  { id: 'agefiph', name: 'Agefiph', kind: 'officiel', url: 'https://www.agefiph.fr/actualites', themes: ['egalite'], builtin: true },
+  // Presse RH
   { id: 'actuel-rh', name: 'ActuEL RH', kind: 'presse', url: 'https://www.actuel-rh.fr', themes: ['droit', 'paie', 'management'], builtin: true, paywall: true },
-  { id: 'village-justice', name: 'Village de la Justice', kind: 'presse', url: 'https://www.village-justice.com/articles/droit-travail', themes: ['droit'], builtin: true },
+  { id: 'village-justice', name: 'Village de la Justice', kind: 'presse', url: 'https://www.village-justice.com/articles/droit-travail', themes: ['droit', 'cse'], builtin: true },
+  { id: 'legisocial', name: 'Legisocial', kind: 'presse', url: 'https://www.legisocial.fr', themes: ['paie', 'droit', 'protection'], builtin: true },
+  { id: 'tissot', name: 'Éditions Tissot', kind: 'presse', url: 'https://www.editions-tissot.fr/actualite', themes: ['droit', 'cse', 'qvt'], builtin: true, paywall: true },
+  { id: 'myrhline', name: 'myRHline', kind: 'presse', url: 'https://myrhline.com', themes: ['recrutement', 'management', 'formation'], builtin: true },
+  { id: 'rhmag', name: 'RHmag', kind: 'presse', url: 'https://rhmag.fr', themes: ['management', 'qvt'], builtin: true },
+  { id: 'wttj', name: 'Welcome to the Jungle – Pros', kind: 'presse', url: 'https://www.welcometothejungle.com/fr/collections/welcome-for-pros-fr', themes: ['recrutement', 'management'], builtin: true },
+  // Blogs
   { id: 'parlons-rh', name: 'Parlons RH', kind: 'blog', url: 'https://www.parlonsrh.com', themes: ['recrutement', 'qvt', 'management'], builtin: true },
   { id: 'focus-rh', name: 'Focus RH', kind: 'blog', url: 'https://www.focusrh.com', themes: ['recrutement', 'formation', 'qvt'], builtin: true },
-  { id: 'yt-exemple', name: 'Chaîne YouTube RH (exemple)', kind: 'youtube', url: 'https://www.youtube.com', themes: ['droit', 'management'], builtin: true },
+  { id: 'blog-rh', name: 'Blog RH', kind: 'blog', url: 'https://www.blog-rh.com', themes: ['droit', 'paie', 'management'], builtin: true },
+  { id: 'culture-rh', name: 'Culture RH', kind: 'blog', url: 'https://culture-rh.com', themes: ['formation', 'droit'], builtin: true },
+  // YouTube
+  { id: 'yt-travail', name: 'Ministère du Travail (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@MinistereTravail', themes: ['droit', 'formation'], builtin: true },
+  { id: 'yt-urssaf', name: 'Urssaf (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@urssaf', themes: ['paie'], builtin: true },
+  { id: 'yt-inrs', name: 'INRS (YouTube)', kind: 'youtube', url: 'https://www.youtube.com/@INRSfrance', themes: ['qvt'], builtin: true },
 ];
 
 const P = (s: string) => s.trim();
@@ -92,7 +114,7 @@ export const DEMO_ITEMS: Item[] = [
     ],
   },
   {
-    id: 'd3', sourceId: 'yt-exemple', theme: 'droit', date: '2026-12-26', url: 'https://www.youtube.com', video: { minutes: 12 },
+    id: 'd3', sourceId: 'yt-travail', theme: 'droit', date: '2026-12-26', url: 'https://www.youtube.com', video: { minutes: 12 },
     title: 'Congés payés et arrêt maladie : ce qu’il faut savoir (vidéo)',
     summary: 'En 12 minutes, une juriste explique l’acquisition des congés pendant un arrêt maladie et le report des congés non pris.',
     body: [P('Dans cette vidéo : l’acquisition de congés pendant un arrêt, l’information du salarié à son retour, le report des congés non pris et les questions fréquentes.')],
@@ -149,6 +171,28 @@ export const DEMO_ITEMS: Item[] = [
       P('Astuce : l’onglet Échéances RH du logiciel calcule ces dates pour chacun de vos salariés.'),
     ],
   },
+  ...([
+    ['d9', 'cnil', 'rgpd', '2026-12-27', 'Recrutement : combien de temps garder les CV des candidats ?', 'Durée de conservation, information des candidats, vivier : ce que recommande la CNIL pour les données de recrutement.', ['Les données d’un candidat non retenu ne peuvent pas être conservées indéfiniment. Il faut fixer une durée et l’annoncer au candidat.', 'Si vous souhaitez garder un CV pour un futur poste, informez le candidat et laissez-lui la possibilité de s’y opposer.', 'Pensez à supprimer aussi les copies : boîte mail, dossiers partagés et tableurs de suivi.']],
+    ['d10', 'inrs', 'qvt', '2026-12-26', 'Document unique : les points à revoir en début d’année', 'Mise à jour du DUERP, risques psychosociaux, travail sur écran : une liste de contrôle pour l’employeur.', ['Le document unique d’évaluation des risques doit être tenu à jour et accessible aux salariés.', 'Le début d’année est un bon moment pour intégrer les accidents et les changements d’organisation de l’année passée.', 'Associez les représentants du personnel et le service de prévention et de santé au travail à cette mise à jour.']],
+    ['d11', 'legisocial', 'paie', '2026-12-26', 'Avantages en nature : repas, véhicule, logement, les évaluations à appliquer', 'Comment évaluer et déclarer les avantages en nature sur le bulletin de paie, avec des exemples chiffrés.', ['Un avantage en nature est un bien ou un service fourni gratuitement ou à prix réduit par l’employeur. Il entre dans l’assiette des cotisations.', 'Chaque avantage suit une méthode d’évaluation : forfait ou valeur réelle selon les cas.', 'Vérifiez chaque année les montants forfaitaires, qui sont revalorisés au 1er janvier.']],
+    ['d12', 'france-travail', 'recrutement', '2026-12-24', 'Aides à l’embauche : le point sur les dispositifs pour les employeurs', 'Alternance, emplois francs, demandeurs d’emploi seniors : les aides disponibles et comment les demander.', ['Plusieurs aides peuvent réduire le coût d’un recrutement, selon le profil du candidat et le type de contrat.', 'La plupart doivent être demandées dans un délai précis après l’embauche : ne tardez pas.', 'Votre conseiller entreprise peut vous aider à vérifier l’éligibilité avant de signer le contrat.']],
+    ['d13', 'cassation', 'droit', '2026-12-23', 'Heures supplémentaires : qui doit prouver quoi devant le juge ?', 'La chambre sociale rappelle le partage de la preuve entre salarié et employeur en matière de temps de travail.', ['En cas de litige sur les heures de travail, le salarié présente des éléments suffisamment précis sur les heures qu’il dit avoir faites.', 'L’employeur doit alors répondre avec ses propres éléments de contrôle du temps de travail.', 'D’où l’intérêt d’un suivi fiable des horaires, même pour les salariés en forfait.']],
+    ['d14', 'tissot', 'cse', '2026-12-22', 'Consultations annuelles du CSE : le calendrier à préparer', 'Orientations stratégiques, situation économique, politique sociale : organiser les trois grandes consultations.', ['Le CSE des entreprises d’au moins 50 salariés est consulté chaque année sur trois grands sujets.', 'Un accord d’entreprise peut adapter le calendrier et le contenu de ces consultations.', 'Alimentez la base de données économiques, sociales et environnementales avant chaque consultation.']],
+    ['d15', 'agefiph', 'egalite', '2026-12-21', 'Obligation d’emploi des travailleurs handicapés : préparer la déclaration', 'Effectif d’assujettissement, bénéficiaires, contribution : comment se passe la déclaration via la DSN.', ['Les entreprises d’au moins 20 salariés doivent employer des travailleurs handicapés à hauteur de 6 % de leur effectif.', 'La déclaration se fait chaque année dans la DSN.', 'Des actions comme la sous-traitance au secteur adapté ou protégé peuvent réduire la contribution.']],
+    ['d16', 'myrhline', 'management', '2026-12-21', 'Onboarding : les 30 premiers jours qui font rester un salarié', 'Préparer l’arrivée, désigner un référent, faire un point à un mois : les pratiques qui réduisent les départs précoces.', ['Beaucoup de départs pendant la période d’essai s’expliquent par une intégration ratée.', 'Préparez le poste et les accès avant le premier jour, et désignez un référent.', 'Un point à un mois permet de corriger le tir avant qu’il soit trop tard.']],
+    ['d17', 'yt-urssaf', 'paie', '2026-12-20', 'Comprendre la DSN en 5 minutes (vidéo)', 'Une vidéo courte pour expliquer à quoi sert la déclaration sociale nominative et comment corriger une erreur.', ['La DSN remplace la plupart des déclarations sociales par une transmission mensuelle unique issue de la paie.', 'La vidéo montre comment repérer une anomalie et envoyer une déclaration rectificative.'], 5],
+    ['d18', 'blog-rh', 'droit', '2026-12-19', 'Arrêt maladie pendant les congés payés : ce qui a changé', 'Report des congés, information du salarié, délais : les règles à appliquer et un modèle de courrier.', ['Un salarié malade pendant ses congés peut demander le report des jours de congés concernés.', 'L’employeur doit informer le salarié de ses droits à congés et de la date limite pour les prendre.', 'Gardez une trace écrite de cette information pour pouvoir la prouver.']],
+    ['d19', 'wttj', 'recrutement', '2026-12-19', 'Offre d’emploi : afficher le salaire attire-t-il plus de candidats ?', 'Transparence salariale, fourchettes, attentes des candidats : ce que montrent les retours d’expérience.', ['De plus en plus d’offres affichent une fourchette de salaire dès l’annonce.', 'Les recruteurs constatent souvent des candidatures plus ciblées et des entretiens plus efficaces.', 'La future directive européenne sur la transparence salariale va renforcer cette tendance.']],
+    ['d20', 'service-public', 'protection', '2026-12-18', 'Prévoyance et mutuelle : les obligations de l’employeur', 'Complémentaire santé collective, dispenses d’adhésion, portabilité : rappel des règles.', ['L’employeur doit proposer une complémentaire santé collective à ses salariés et en financer au moins la moitié.', 'Certains salariés peuvent demander à être dispensés d’adhésion, sous conditions et par écrit.', 'À la fin du contrat, le salarié peut garder ses garanties pendant une durée limitée : c’est la portabilité.']],
+    ['d21', 'culture-rh', 'formation', '2026-12-17', 'Entretien professionnel : le bilan à 6 ans approche ?', 'Ce que doit contenir l’état des lieux récapitulatif et le risque d’abondement correctif du CPF.', ['Tous les 6 ans, l’entretien professionnel fait un état des lieux du parcours du salarié.', 'Dans les entreprises d’au moins 50 salariés, un oubli peut entraîner un abondement du CPF du salarié.', 'Tenez un tableau de suivi des entretiens pour ne rater aucune échéance.']],
+    ['d22', 'rhmag', 'qvt', '2026-12-16', 'Droit à la déconnexion : passer de la charte aux pratiques', 'Messagerie, horaires, managers : comment rendre la déconnexion réelle au quotidien.', ['Beaucoup d’entreprises ont une charte de déconnexion, mais elle reste souvent théorique.', 'Les managers donnent le ton : éviter les mails tard le soir change vraiment les habitudes.', 'Des outils simples, comme l’envoi différé des messages, aident à respecter les temps de repos.']],
+    ['d23', 'travail-gouv', 'egalite', '2026-12-15', 'Index de l’égalité professionnelle : rappel des échéances', 'Calcul, publication et mesures de correction : ce que doivent faire les entreprises d’au moins 50 salariés.', ['Les entreprises d’au moins 50 salariés calculent et publient chaque année leur index de l’égalité entre les femmes et les hommes.', 'Si la note est insuffisante, des mesures de correction doivent être définies.', 'Les résultats sont aussi transmis au CSE et à l’administration.']],
+    ['d24', 'yt-inrs', 'qvt', '2026-12-14', 'Prévenir les troubles musculosquelettiques au bureau (vidéo)', 'Réglage du poste, pauses, organisation : une vidéo pratique à partager avec les équipes.', ['Les troubles musculosquelettiques sont la première cause de maladie professionnelle.', 'La vidéo montre comment régler un poste de travail sur écran et organiser des pauses actives.'], 8],
+    ['d25', 'village-justice', 'cse', '2026-12-13', 'Élections du CSE : les erreurs qui font annuler le scrutin', 'Protocole préélectoral, listes, représentation équilibrée : les points de vigilance pour l’employeur.', ['Le protocole d’accord préélectoral fixe les règles du scrutin : il doit être négocié avec les syndicats invités.', 'Les listes de candidats doivent respecter la représentation équilibrée entre femmes et hommes.', 'Une erreur peut entraîner l’annulation de l’élection et l’obligation de la refaire.']],
+    ['d26', 'legisocial', 'protection', '2026-12-12', 'Retraite progressive : ce que l’employeur doit savoir', 'Demande du salarié, passage à temps partiel, motif de refus : les règles applicables.', ['La retraite progressive permet à un salarié de travailler à temps partiel tout en touchant une partie de sa retraite.', 'L’employeur qui refuse le passage à temps partiel doit justifier sa réponse.', 'Prévoyez un avenant au contrat pour fixer la nouvelle durée du travail.']],
+  ] as [string, string, Theme, string, string, string, string[], number?][]).map(([id, sourceId, theme, date, title, summary, body, minutes]) => ({
+    id, sourceId, theme, date, title, summary, body, url: BUILTIN_SOURCES.find((x) => x.id === sourceId)?.url ?? '', ...(minutes ? { video: { minutes } } : {}),
+  } as Item)),
 ];
 
 /* ───────────── Préférences (gardées sur cet ordinateur) ───────────── */
