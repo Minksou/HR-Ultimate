@@ -61,39 +61,68 @@ function useThemes() {
   return activeThemes();
 }
 
-function ThemeBar({ value, onChange }: { value: Theme | 'tous'; onChange: (t: Theme | 'tous') => void }) {
+function GearIcon({ size = 16 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...ico}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>;
+}
+
+function ThemeSettings({ onClose, current, onChange }: { onClose: () => void; current: Theme | 'tous'; onChange: (t: Theme | 'tous') => void }) {
   const themes = useThemes();
   const removed = useLocal(loadRemovedThemes);
-  const [edit, setEdit] = useState(false);
   const [name, setName] = useState('');
   const [kw, setKw] = useState('');
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [onClose]);
   const add = () => { if (!name.trim()) return; addCustomTheme(name.trim(), kw.trim()); setName(''); setKw(''); };
   const del = (t: ThemeDef) => {
     if (t.custom) saveCustomThemes(loadCustomThemes().filter((x) => x.id !== t.id));
     else saveRemovedThemes([...removed, t.id]);
-    if (value === t.id) onChange('tous');
+    if (current === t.id) onChange('tous');
   };
   return (
-    <div className={`vl-themebar${edit ? ' editing' : ''}`}>
+    <div className="palette-back" onMouseDown={onClose}>
+      <div className="vl-modal" role="dialog" aria-label={tr('Thèmes', 'Themes')} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="vl-modal-head"><strong>{tr('Thèmes', 'Themes')}</strong><button type="button" className="btn btn-icon" aria-label={tr('Fermer', 'Close')} onClick={onClose}>×</button></div>
+        <ul className="vl-modal-list">
+          {themes.map((t) => (
+            <li key={t.id}>
+              <i style={{ background: t.color }} />
+              <span className="grow">{t.label}{t.custom && <span className="muted small"> · {t.keywords}</span>}</span>
+              <span className="muted small">{t.custom ? tr('Perso', 'Custom') : tr('De base', 'Built-in')}</span>
+              <button type="button" className="vl-chip-x" aria-label={tr('Supprimer ce thème', 'Delete theme')} onClick={() => del(t)}>×</button>
+            </li>
+          ))}
+        </ul>
+        <div className="vl-modal-add">
+          <span className="small strong">{tr('Nouveau thème', 'New theme')}</span>
+          <input className="filter" value={name} placeholder={tr('Nom : ex. Travailleurs détachés', 'Name')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          <input className="filter" value={kw} placeholder={tr('Mots-clés, séparés par des virgules : détachement, SIPSI', 'Keywords')} onChange={(e) => setKw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          <span className="muted small">{tr('Les articles qui contiennent un de ces mots seront rangés dans ce thème, historique compris.', 'Matching articles go in this theme.')}</span>
+          <div className="row">
+            <button type="button" className="btn btn-primary btn-sm" disabled={!name.trim()} onClick={add}>{tr('Ajouter', 'Add')}</button>
+            {removed.length > 0 && <button type="button" className="linklike small" onClick={() => saveRemovedThemes([])}>{tr(`Remettre les thèmes de base (${removed.length})`, 'Restore')}</button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ThemeBar({ value, onChange }: { value: Theme | 'tous'; onChange: (t: Theme | 'tous') => void }) {
+  const themes = useThemes();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="vl-themebar">
       <div className="vl-themes">
         <button type="button" className={`chip-tool${value === 'tous' ? ' on' : ''}`} onClick={() => onChange('tous')}>{tr('Tous les thèmes', 'All')}</button>
         {themes.map((t) => (
-          <span key={t.id} className={`chip-tool${value === t.id ? ' on' : ''}${edit ? ' edit' : ''}`} role="button" tabIndex={0} onClick={() => !edit && onChange(value === t.id ? 'tous' : t.id)} title={t.custom ? tr(`Mots-clés : ${t.keywords}`, 'Keywords') : undefined}>
-            <i style={{ background: t.color }} />{t.label}
-            {edit && <button type="button" className="vl-chip-x" aria-label={tr('Supprimer ce thème', 'Delete theme')} onClick={(e) => { e.stopPropagation(); del(t); }}>×</button>}
-          </span>
+          <button key={t.id} type="button" className={`chip-tool${value === t.id ? ' on' : ''}`} onClick={() => onChange(value === t.id ? 'tous' : t.id)}><i style={{ background: t.color }} />{t.label}</button>
         ))}
-        <button type="button" className="linklike small vl-theme-edit" onClick={() => setEdit(!edit)}>{edit ? tr('Terminé', 'Done') : tr('Modifier les thèmes', 'Edit themes')}</button>
+        <button type="button" className="vl-gear" title={tr('Gérer les thèmes', 'Manage themes')} aria-label={tr('Gérer les thèmes', 'Manage themes')} onClick={() => setOpen(true)}><GearIcon /></button>
       </div>
-      {edit && (
-        <div className="vl-theme-add">
-          <input className="filter" value={name} placeholder={tr('Nouveau thème : ex. Travailleurs détachés', 'New theme')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-          <input className="filter grow" value={kw} placeholder={tr('Mots-clés à repérer, séparés par des virgules : détachement, SIPSI, A1', 'Keywords, comma separated')} onChange={(e) => setKw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-          <button type="button" className="btn btn-primary btn-sm" disabled={!name.trim()} onClick={add}>{tr('Ajouter le thème', 'Add theme')}</button>
-          {removed.length > 0 && <button type="button" className="linklike small" onClick={() => saveRemovedThemes([])}>{tr(`Remettre les thèmes de base (${removed.length})`, 'Restore')}</button>}
-          <p className="muted small">{tr('Les articles qui contiennent un de ces mots-clés seront rangés dans ce thème, y compris dans l’historique.', 'Articles containing these keywords go in this theme.')}</p>
-        </div>
-      )}
+      {open && <ThemeSettings onClose={() => setOpen(false)} current={value} onChange={onChange} />}
     </div>
   );
 }
