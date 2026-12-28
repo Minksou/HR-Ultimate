@@ -1,3 +1,10 @@
+// Réglages de base appliqués dès l'ouverture (taille du texte, animations, page d'accueil choisie).
+try {
+  const size = localStorage.getItem('hr-text-size'); if (size) document.documentElement.style.fontSize = `${size}%`;
+  if (localStorage.getItem('hr-reduce-motion') === '1') document.documentElement.classList.add('reduce-motion');
+  const start = localStorage.getItem('hr-start-page');
+  if (start && !window.location.hash.replace(/^#\/?/, '')) window.location.hash = `#/${start}`;
+} catch { /* stockage indisponible */ }
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

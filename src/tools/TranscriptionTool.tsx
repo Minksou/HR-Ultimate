@@ -155,6 +155,45 @@ export function TranscriptionTool() {
     setSegs(out); setShowPaste(false); setFile(null);
   };
 
+  /** Transcription exportée de Teams (.vtt ou .docx) ou de Word (« Transcrire », .docx) : on garde qui parle et quand. */
+  const importFile = async (f: File | undefined) => {
+    if (!f) return;
+    let raw = '';
+    if (f.name.toLowerCase().endsWith('.docx')) {
+      const JSZip = (await import('jszip')).default;
+      const zip = await JSZip.loadAsync(await f.arrayBuffer());
+      const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
+      raw = xml.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&apos;/g, '’').replace(/&quot;/g, '"');
+    } else raw = await f.text();
+    const toSec = (t: string) => t.split(':').map(Number).reduce((a, b) => a * 60 + b, 0);
+    const who: string[] = [];
+    const idx = (n: string) => { const k = who.indexOf(n); if (k >= 0) return k; who.push(n); return who.length - 1; };
+    const out: Seg[] = [];
+    if (/WEBVTT/.test(raw) || /-->/.test(raw)) {
+      // Teams .vtt : « 00:00:03.120 --> 00:00:07.000 » puis « <v Marie Dupont>texte</v> »
+      let t = 0;
+      for (const line of raw.split(/\r?\n/)) {
+        const tm = line.match(/^(\d{1,2}:\d{2}(?::\d{2})?)(?:\.\d+)?\s+-->/);
+        if (tm) { t = toSec(tm[1]); continue; }
+        const v = line.match(/^<v ([^>]+)>(.*?)(?:<\/v>)?$/);
+        if (v) { const k = idx(v[1].trim()); const last = out[out.length - 1]; if (last && last.who === k) last.text += ' ' + v[2]; else out.push({ t, who: k, text: v[2] }); }
+      }
+    } else {
+      // Teams / Word .docx : une ligne « Nom   0:03 » (ou « 00:00:03 Nom »), puis le texte
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      let cur: Seg | null = null;
+      for (const l of lines) {
+        const a = l.match(/^(.{2,40}?)\s+(\d{1,2}:\d{2}(?::\d{2})?)$/) ?? null;
+        const b = l.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s+(.{2,40})$/) ?? null;
+        if (a || b) { cur = { t: toSec(a ? a[2] : b![1]), who: idx((a ? a[1] : b![2]).trim()), text: '' }; out.push(cur); continue; }
+        if (cur) cur.text += (cur.text ? ' ' : '') + l;
+      }
+    }
+    const segsOk = out.filter((x) => x.text.trim());
+    if (!segsOk.length) { setPaste(raw.slice(0, 20000)); setShowPaste(true); return; }
+    setNames(who.length ? who : names); setSegs(segsOk); setShowPaste(false); setFile(null); setConsent(true);
+  };
+
   const loadDemo = () => { setFile(null); setConsent(true); setSegs(DEMO); setNames(['Recruteur', 'Candidate']); };
 
   const blocks = useMemo(() => (segs ? structure(segs, 0) : []), [segs]);
@@ -212,7 +251,11 @@ export function TranscriptionTool() {
             <button type="button" className={`btn btn-ghost ts-rec${recording ? ' on' : ''}`} onClick={record}><Mic /> {recording ? tr('Arrêter l’enregistrement', 'Stop') : tr('Enregistrer maintenant', 'Record now')}</button>
             {recErr && <p className="small muted">{recErr}</p>}
             {file && <div className="ts-file"><strong className="small">{file.name}</strong><audio ref={audio} controls src={file.url} /></div>}
-            <button type="button" className="linklike small" onClick={() => setShowPaste(!showPaste)}>{tr('Ou coller une transcription faite ailleurs', 'Or paste an existing transcript')}</button>
+            <div className="ts-import">
+              <span className="small muted">{tr('Déjà transcrit avec Teams ou Word ?', 'Already transcribed?')}</span>
+              <label className="btn btn-ghost btn-sm">{tr('Importer le fichier (.vtt, .docx)', 'Import file')}<input type="file" hidden accept=".vtt,.docx,.txt" onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
+              <button type="button" className="linklike small" onClick={() => setShowPaste(!showPaste)}>{tr('ou coller le texte', 'or paste the text')}</button>
+            </div>
             {showPaste && <>
               <textarea className="rs-question" rows={6} value={paste} placeholder={'Recruteur : Pouvez-vous vous présenter ?\nCandidat : Oui, euh…'} onChange={(e) => setPaste(e.target.value)} />
               <button type="button" className="btn btn-ghost btn-sm" disabled={!paste.trim()} onClick={usePasted}>{tr('Utiliser ce texte', 'Use this text')}</button>

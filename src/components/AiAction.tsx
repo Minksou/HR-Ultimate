@@ -19,7 +19,7 @@ export function AiAction({ label, prompt, onRun, onPasted }: { label: string; pr
       <div className="ai-action-row">
         {model
           ? <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={run}>{busy ? tr('L’IA rédige sur votre PC…', 'Writing…') : label}</button>
-          : <a className="btn btn-primary btn-sm" href="#/reglages">{tr('Activer l’IA incluse (gratuit)', 'Turn on the built-in AI')}</a>}
+          : <a className="btn btn-primary btn-sm" href="#/reglages/ia">{tr('Activer l’IA incluse (gratuit)', 'Turn on the built-in AI')}</a>}
         {ai.subscription && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { openInAssistant(ai.provider, prompt()); setPasting(true); }}>{tr(`Ouvrir dans ${who}`, `Open in ${who}`)}</button>}
       </div>
       <p className="small muted ai-action-note">

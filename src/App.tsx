@@ -5,6 +5,7 @@ import { SavedToast } from './components/SavedToast';
 import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, FolderIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PanelIcon, PayslipIcon, PenIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon, GearIcon } from './components/Icons';
 import { allDeadlines, loadEmployees, loadRhEvents, rhItems } from './lib/agenda';
 import { BUILTIN_SOURCES, DEMO_ITEMS } from './lib/veille';
+import { Welcome } from './components/Welcome';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
 import { CATEGORIES, TEMPLATE_COUNT, TOOL_COUNT, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
@@ -112,7 +113,6 @@ function Sidebar({ route, open, onClose, onSearch, onFold }: { route: string; op
           <div className="side-sub" />
           <a href="#/recents" className={route === 'recents' ? 'active' : ''}><ClockIcon /> {tr('Récents', 'Recent')}</a>
           <a href="#/favoris" className={route === 'favoris' ? 'active' : ''}><StarIcon /> {tr('Favoris', 'Favorites')}{favs.length > 0 && <span className="count">{favs.length}</span>}</a>
-          <a href="#/reglages" className={route === 'reglages' ? 'active' : ''}><GearIcon /> {tr('Réglages', 'Settings')}</a>
         </nav>
         <div className="side-label">{tr(`Catégories (${TOOL_COUNT} outils)`, `Categories (${TOOL_COUNT} tools)`)}</div>
         <ul className="side-cats">
@@ -137,7 +137,8 @@ function Sidebar({ route, open, onClose, onSearch, onFold }: { route: string; op
           })}
         </ul>
         <div className="side-foot">
-          {tr('Gratuit · open source · hors ligne', 'Free · open source · offline')}
+          <a href="#/reglages" className={`side-settings${route.startsWith('reglages') ? ' active' : ''}`}><GearIcon /> {tr('Réglages', 'Settings')}</a>
+          <span>{tr('Gratuit · open source · hors ligne', 'Free · open source · offline')}</span>
         </div>
       </aside>
     </>
@@ -390,6 +391,17 @@ export function App() {
   };
   useEffect(() => { document.title = brand(); }, [lang]);
   useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'theme') setTheme(initialTheme()); };
+    window.addEventListener('prefs', on);
+    return () => window.removeEventListener('prefs', on);
+  }, []);
+  const [welcome, setWelcome] = useState(() => !localStorage.getItem('hr-welcome'));
+  useEffect(() => {
+    const on = () => setWelcome(true);
+    window.addEventListener('show-welcome', on);
+    return () => window.removeEventListener('show-welcome', on);
+  }, []);
+  useEffect(() => {
     document.documentElement.dataset.theme = theme;
     saveTheme(theme);
   }, [theme]);
@@ -404,7 +416,7 @@ export function App() {
     return () => window.removeEventListener('keydown', on);
   }, []);
 
-  const tool = toolByPath(route);
+  const tool = toolByPath(route.startsWith('reglages/') ? 'reglages' : route);
   const crumbs = useMemo(() => {
     const c: { label: string; href?: string }[] = [{ label: tr('Accueil', 'Home'), href: '#/' }];
     if (tool && tool.cat === 'agenda') c.push({ label: tool.short?.() ?? tool.title() });
@@ -451,6 +463,7 @@ export function App() {
       </div>
       <SavedToast />
       {palette && <Palette onClose={() => setPalette(false)} />}
+      {welcome && <Welcome onClose={() => { localStorage.setItem('hr-welcome', '1'); setWelcome(false); }} />}
     </div>
   );
 }
