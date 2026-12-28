@@ -218,7 +218,7 @@ function DropAnything() {
 }
 
 const MISSIONS: { id: string; icon: React.ReactNode; title: () => string; text: () => string; tools: string[] }[] = [
-  { id: 'recruter', icon: <PeopleIcon size={20} />, title: () => tr('Recruter', 'Hire'), text: () => tr('Trier les candidatures et préparer l’arrivée.', 'Screen candidates and prepare onboarding.'), tools: ['anonymiser-cv', 'modeles/recrutement', 'modeles/integration', 'photos-identite'] },
+  { id: 'recruter', icon: <PeopleIcon size={20} />, title: () => tr('Recruter', 'Hire'), text: () => tr('Trier les candidatures et préparer l’arrivée.', 'Screen candidates and prepare onboarding.'), tools: ['anonymiser-cv', 'transcription', 'modeles/recrutement', 'modeles/integration', 'photos-identite'] },
   { id: 'paie', icon: <PayslipIcon size={20} />, title: () => tr('Paie et calculs', 'Payroll'), text: () => tr('Distribuer les bulletins et vérifier les montants.', 'Send payslips and check amounts.'), tools: ['bulletins-de-paie', 'calculateurs-rh', 'proteger'] },
   { id: 'rediger', icon: <PenIcon size={20} />, title: () => tr('Courriers et contrats', 'Letters and contracts'), text: () => tr('Rédiger, envoyer en série et faire signer.', 'Write, mail-merge and sign.'), tools: ['modeles/contrat', 'courriers-en-serie', 'signer', 'remplir-formulaire'] },
   { id: 'suivi', icon: <CalendarIcon size={20} />, title: () => tr('Suivi des salariés', 'Employee follow-up'), text: () => tr('Ne plus rater une fin d’essai ou une visite médicale.', 'Never miss a deadline.'), tools: ['echeances', 'agenda', 'modeles/absences', 'modeles/depart'] },
