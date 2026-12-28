@@ -212,3 +212,32 @@ export function matches(it: Item, q: string) {
 }
 
 export const linkedinSearch = (q: string) => `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(q)}&sortBy=%22date_posted%22`;
+
+/* ───────────── Résumé « En bref » (gratuit, sur l'ordinateur) ───────────── */
+
+const STOP = new Set('le la les un une des de du d l au aux et ou en à a est sont pour par sur dans avec ce cet cette ces qui que quoi dont il elle ils elles on se sa son ses leur leurs ne pas plus vous nous votre vos notre nos être avoir fait faire peut doit été comme mais aussi tout tous toute toutes si y lui même entre après avant chaque très'.split(' '));
+
+/** Garde les 3 phrases les plus représentatives de l'article, dans l'ordre du texte. */
+export function quickSummary(body: string[], max = 3): string[] {
+  const text = body.filter((p) => !p.startsWith('## ')).join(' ');
+  const sentences = text.match(/[^.!?…]+[.!?…]+/g)?.map((s) => s.trim()).filter((s) => s.length > 30) ?? [];
+  if (sentences.length <= max) return sentences;
+  const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
+  const freq = new Map<string, number>();
+  sentences.forEach((s) => words(s).forEach((w) => freq.set(w, (freq.get(w) ?? 0) + 1)));
+  const scored = sentences.map((s, i) => {
+    const ws = words(s);
+    const score = ws.reduce((t, w) => t + (freq.get(w) ?? 0), 0) / Math.max(4, ws.length) + (i === 0 ? 1 : 0);
+    return { s, i, score };
+  });
+  return scored.sort((a, b) => b.score - a.score).slice(0, max).sort((a, b) => a.i - b.i).map((x) => x.s);
+}
+
+/** Statistiques d'une source pour la page « Mes sources ». */
+export function sourceStats(id: string, items: Item[]) {
+  const mine = items.filter((it) => it.sourceId === id);
+  const last = mine.map((it) => it.date).sort().pop();
+  return { count: mine.length, last };
+}
+
+export const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
