@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
-import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
+import { ChevronIcon, BellIcon, CalendarIcon, ClockIcon, HomeIcon, MenuIcon, MoonIcon, NewsIcon, PanelIcon, PeopleIcon, SearchIcon, StarIcon, SunIcon, UploadIcon } from './components/Icons';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 import { initialTheme, pushRecent, saveTheme, setPendingFiles, useFavorites, useRecent, type Theme } from './lib/prefs';
 import { CATEGORIES, TEMPLATE_COUNT, TOOL_COUNT, TOOLS, catById, searchTools, toolByPath, toolsIn, type CatId, type Tool } from './registry';
@@ -343,6 +343,8 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [folded, setFolded] = useState(() => localStorage.getItem('hr-side-folded') === '1');
+  const toggleFold = () => setFolded((f) => { localStorage.setItem('hr-side-folded', f ? '0' : '1'); return !f; });
   const changeLang = (l: Lang) => {
     storeLang(l);
     setLangState(l);
@@ -384,11 +386,12 @@ export function App() {
   else page = <Home />;
 
   return (
-    <div className="shell">
+    <div className={`shell${folded ? ' side-folded' : ''}`}>
       <Sidebar route={route} open={menu} onClose={() => setMenu(false)} onSearch={() => setPalette(true)} />
       <div className="main">
         <header className="topbar">
           <button type="button" className="btn btn-icon menu-toggle" aria-label="Menu" onClick={() => setMenu(true)}><MenuIcon /></button>
+          <button type="button" className="btn btn-icon fold-toggle" title={folded ? tr('Afficher le menu', 'Show menu') : tr('Replier le menu', 'Hide menu')} aria-label={folded ? tr('Afficher le menu', 'Show menu') : tr('Replier le menu', 'Hide menu')} onClick={toggleFold}><PanelIcon open={!folded} /></button>
           <nav className="crumbs" aria-label={tr('Fil d’Ariane', 'Breadcrumb')}>
             {crumbs.map((c, i) => (
               <span key={i}>{i > 0 && <span className="sep">/</span>}{c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span className={i === crumbs.length - 1 ? 'here' : ''}>{c.label}</span>}</span>

@@ -183,3 +183,13 @@ export function NewsIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+export function PanelIcon({ size = 20, open = true }: { size?: number; open?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...base}>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M9 4v16" />
+      {open ? <path d="M15.5 10l-2 2 2 2" /> : <path d="M13.5 10l2 2-2 2" />}
+    </svg>
+  );
+}
