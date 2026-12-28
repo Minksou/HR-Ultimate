@@ -55,7 +55,7 @@ function Reader({ it, source, fav, onFav, onClose, page }: { it: Item; source?: 
     <article className={`vl-reader${page ? ' vl-reader-page' : ''}`}>
       {page && <button type="button" className="btn btn-ghost btn-sm vl-back" onClick={onClose}>{tr('← Retour aux articles', '← Back')}</button>}
       <div className="vl-reader-top">
-        <span className="tag" style={{ background: themeOf(it.theme).color }}>{themeOf(it.theme).label}</span>
+        <span className="vl-acard-theme static"><i style={{ background: themeOf(it.theme).color }} />{themeOf(it.theme).label}</span>
         <span className="muted small">{source?.name} · {dateFr(it.date)}{it.video ? ` · ${it.video.minutes} min` : ''}</span>
         <span className="grow" />
         <button type="button" className={`btn btn-icon${fav ? ' on' : ''}`} title={fav ? tr('Retirer des favoris', 'Unsave') : tr('Garder en favori', 'Save')} onClick={onFav}><Star on={fav} /></button>
@@ -281,69 +281,36 @@ function SourcesMenu({ sources, hidden, readIds, onManage }: { sources: Source[]
 
 /* ───────────── Cartes ───────────── */
 
-type CardProps = { it: Item; source?: Source; isNew: boolean; fav: boolean; active?: boolean; onOpen: () => void };
-
-function Thumb({ it, big }: { it: Item; big?: boolean }) {
-  const t = themeOf(it.theme);
-  return (
-    <div className={`vl-cover${big ? ' big' : ''}`} style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${t.color} 70%, var(--surface)), color-mix(in srgb, ${t.color} 30%, var(--surface)))` }}>
-      {it.video ? <span className="vl-cover-play"><Play size={big ? 30 : 20} /></span> : <span className="vl-cover-label">{t.label}</span>}
-      {it.video && <span className="vl-cover-time">{it.video.minutes} min</span>}
-    </div>
-  );
-}
+type CardProps = { it: Item; source?: Source; isNew: boolean; fav: boolean; onOpen: () => void };
 
 function Meta({ it, source, isNew, fav }: { it: Item; source?: Source; isNew: boolean; fav: boolean }) {
   return (
     <div className="vl-meta small">
       {source && <span className="vl-meta-src"><KindIcon kind={source.kind} size={13} />{source.name}</span>}
       <span className="muted">{dateFr(it.date)}</span>
+      {it.video && <span className="vl-meta-video"><Play size={11} />{it.video.minutes} min</span>}
       {isNew && <span className="vl-new">{tr('Nouveau', 'New')}</span>}
       {fav && <span className="vl-fav"><Star on size={13} /></span>}
     </div>
   );
 }
 
-function GridCard({ it, source, isNew, fav, onOpen, big }: CardProps & { big?: boolean }) {
+function ArticleCard({ it, source, isNew, fav, onOpen }: CardProps) {
+  const t = themeOf(it.theme);
   return (
-    <button type="button" className={`vl-gcard${big ? ' big' : ''}${isNew ? ' new' : ''}`} onClick={onOpen}>
-      <Thumb it={it} big={big} />
-      <div className="vl-gcard-text">
-        <Meta it={it} source={source} isNew={isNew} fav={fav} />
-        <strong>{it.title}</strong>
-        <span className="muted vl-sum">{it.summary}</span>
-      </div>
-    </button>
-  );
-}
-
-function RowCard({ it, source, isNew, fav, active, onOpen }: CardProps) {
-  return (
-    <button type="button" className={`vl-row${active ? ' active' : ''}${isNew ? ' new' : ''}`} onClick={onOpen}>
-      <span className="vl-row-bar" style={{ background: themeOf(it.theme).color }} />
-      <div className="vl-row-text">
-        <Meta it={it} source={source} isNew={isNew} fav={fav} />
-        <strong>{it.title}</strong>
-        <span className="muted small vl-sum">{it.summary}</span>
-      </div>
-      {it.video && <span className="vl-row-play"><Play size={14} /></span>}
+    <button type="button" className={`vl-acard${isNew ? ' new' : ''}`} onClick={onOpen}>
+      <Meta it={it} source={source} isNew={isNew} fav={fav} />
+      <strong>{it.title}</strong>
+      <span className="muted vl-sum">{it.summary}</span>
+      <span className="vl-acard-theme"><i style={{ background: t.color }} />{t.label}</span>
     </button>
   );
 }
 
 /* ───────────── Écran principal ───────────── */
 
-type Layout = 'journal' | 'themes' | 'liste';
-const LAYOUTS: { id: Layout; label: string; hint: string }[] = [
-  { id: 'journal', label: 'A · Journal', hint: 'Un grand article à la une, puis une grille' },
-  { id: 'themes', label: 'B · Par thème', hint: 'Une rangée d’articles par thème' },
-  { id: 'liste', label: 'C · Liste et lecture', hint: 'Liste à gauche, article ouvert à droite' },
-];
-
 export function VeilleTool() {
   const [tab, setTab] = useState<Tab>('une');
-  const [layout, setLayoutState] = useState<Layout>(() => (localStorage.getItem('hr-veille-layout') as Layout) || 'journal');
-  const setLayout = (l: Layout) => { localStorage.setItem('hr-veille-layout', l); setLayoutState(l); setSel(null); };
   const [q, setQ] = useState('');
   const [theme, setTheme] = useState<Theme | 'tous'>('tous');
   const [sel, setSel] = useState<Item | null>(null);
@@ -368,10 +335,10 @@ export function VeilleTool() {
   const open = (it: Item) => {
     setSel(it);
     if (!readIds.includes(it.id)) saveRead([...readIds, it.id]);
-    if (layout !== 'liste') window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   };
   const toggleFav = (id: string) => saveFavs(favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id]);
-  const card = (it: Item) => ({ it, source: srcById(it.sourceId), isNew: !readIds.includes(it.id), fav: favs.includes(it.id), active: sel?.id === it.id, onOpen: () => open(it) });
+  const card = (it: Item) => ({ it, source: srcById(it.sourceId), isNew: !readIds.includes(it.id), fav: favs.includes(it.id), onOpen: () => open(it) });
 
   const [topicInput, setTopicInput] = useState('');
   const addTopic = () => {
@@ -394,49 +361,7 @@ export function VeilleTool() {
     </div>
   );
 
-  const reading = sel && layout !== 'liste';
-  const listSel = layout === 'liste' ? (sel && list.some((x) => x.id === sel.id) ? sel : list[0] ?? null) : null;
-
-  let feed: React.ReactNode = null;
-  if (!list.length) feed = empty;
-  else if (layout === 'journal') {
-    const [hero, ...rest] = list;
-    const side = rest.slice(0, 3);
-    const more = rest.slice(3);
-    feed = (
-      <>
-        <div className="vl-hero">
-          <GridCard {...card(hero)} big />
-          <div className="vl-hero-side">{side.map((it) => <RowCard key={it.id} {...card(it)} />)}</div>
-        </div>
-        {more.length > 0 && <><h2 className="vl-h2">{tr('Toutes les nouveautés', 'All news')}</h2><div className="vl-grid">{more.map((it) => <GridCard key={it.id} {...card(it)} />)}</div></>}
-      </>
-    );
-  } else if (layout === 'themes') {
-    feed = THEMES.map((t) => {
-      const items = list.filter((it) => it.theme === t.id);
-      if (!items.length) return null;
-      return (
-        <section key={t.id} className="vl-band">
-          <div className="vl-band-head">
-            <i style={{ background: t.color }} />
-            <h2 className="vl-h2">{t.label}</h2>
-            <span className="muted small">{items.length} {items.length > 1 ? 'articles' : 'article'}</span>
-            <span className="grow" />
-            {theme === 'tous' && <button type="button" className="linklike small" onClick={() => setTheme(t.id)}>{tr('Voir seulement ce thème', 'Only this theme')}</button>}
-          </div>
-          <div className="vl-band-row">{items.map((it) => <GridCard key={it.id} {...card(it)} />)}</div>
-        </section>
-      );
-    });
-  } else {
-    feed = (
-      <div className="vl-split">
-        <div className="vl-split-list">{list.map((it) => <RowCard key={it.id} {...card(it)} active={listSel?.id === it.id} />)}</div>
-        {listSel && <Reader it={listSel} source={srcById(listSel.sourceId)} fav={favs.includes(listSel.id)} onFav={() => toggleFav(listSel.id)} onClose={() => setSel(null)} />}
-      </div>
-    );
-  }
+  const feed = list.length ? <div className="vl-agrid">{list.map((it) => <ArticleCard key={it.id} {...card(it)} />)}</div> : empty;
 
   return (
     <section className="tool tool-wide vl">
@@ -446,7 +371,7 @@ export function VeilleTool() {
           <p className="muted">{tr('L’actualité RH de vos sources, à lire directement ici : sites officiels, presse, blogs et chaînes YouTube.', 'HR news from your sources, read right here.')}</p>
         </div>
       </div>
-      <p className="tpl-note">{tr('Maquette : les articles sont des exemples. Choisissez la disposition qui vous plaît avec les boutons A, B et C.', 'Mock-up: sample articles.')}</p>
+      <p className="tpl-note">{tr('Maquette : les articles sont des exemples. Dans la version finale, le logiciel récupère les vraies nouveautés de chaque source.', 'Mock-up: sample articles.')}</p>
 
       <div className="vl-topline">
         <div className="seg vl-tabs">
@@ -456,18 +381,9 @@ export function VeilleTool() {
             </button>
           ))}
         </div>
-        <span className="grow" />
-        {tab !== 'sources' && (
-          <div className="vl-layouts">
-            <span className="muted small">{tr('Disposition', 'Layout')}</span>
-            <div className="seg">
-              {LAYOUTS.map((l) => <button key={l.id} type="button" title={l.hint} className={layout === l.id ? 'active' : ''} onClick={() => setLayout(l.id)}>{l.label}</button>)}
-            </div>
-          </div>
-        )}
       </div>
 
-      {tab === 'sources' ? <SourcesPage sources={sources} custom={custom} hidden={hidden} /> : reading ? (
+      {tab === 'sources' ? <SourcesPage sources={sources} custom={custom} hidden={hidden} /> : sel ? (
         <Reader page it={sel} source={srcById(sel.sourceId)} fav={favs.includes(sel.id)} onFav={() => toggleFav(sel.id)} onClose={() => setSel(null)} />
       ) : (
         <>
