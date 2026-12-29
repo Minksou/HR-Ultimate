@@ -132,6 +132,8 @@ pub fn run() {
             web::fetch_public,
             web::open_web,
             ai::ai_status,
+            ai::ai_hardware,
+            ai::ai_tune,
             ai::ai_install,
             ai::ai_cancel,
             ai::ai_remove,

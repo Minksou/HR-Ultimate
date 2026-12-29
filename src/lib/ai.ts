@@ -1,5 +1,6 @@
 import { isDesktopApp, openWeb } from './files';
 import { useEffect, useState } from 'react';
+import { loadPc, type ModelId } from './speed';
 
 /**
  * Réglages et appels de l'IA.
@@ -7,10 +8,11 @@ import { useEffect, useState } from 'react';
  * - Transcription incluse : whisper.cpp sur le PC.
  * - Compte Claude / ChatGPT : bouton « Ouvrir dans… » (texte préparé sans les noms, réponse recollée).
  */
-export interface LocalModel { id: string; label: string; name: string; size: number; speed: string; note: string }
+export interface LocalModel { id: string; label: string; name: string; size: number; note: string }
 export const LOCAL_MODELS: LocalModel[] = [
-  { id: 'leger', label: 'Léger', name: 'Qwen 3.5 2B', size: 1.3, speed: 'environ 30 s', note: 'Pour les PC modestes (8 Go de mémoire). Plus rapide, un peu moins fin.' },
-  { id: 'conseille', label: 'Conseillé', name: 'Qwen 3.5 4B', size: 2.7, speed: 'environ 1 min', note: 'Le meilleur équilibre. Testé sur un entretien : compte rendu fidèle en 1 minute.' },
+  { id: 'leger', label: 'Léger', name: 'Qwen 3.5 2B', size: 1.3, note: 'Pour les PC modestes (8 Go de mémoire). Plus rapide, un peu moins fin.' },
+  { id: 'conseille', label: 'Équilibré', name: 'Qwen 3.5 4B', size: 2.7, note: 'Le meilleur équilibre entre vitesse et qualité. Tient dans une carte graphique de 4 Go.' },
+  { id: 'precis', label: 'Précis', name: 'Qwen 3.5 9B', size: 5.7, note: 'Rédige mieux, mais demande une carte graphique de 8 Go, ou 16 Go de mémoire et de la patience.' },
 ];
 export const SPEECH_MODELS = [
   { id: 'rapide', label: 'Rapide', name: 'Whisper small', size: 0.2, note: 'Environ 3 fois plus rapide, mais plus d’erreurs.' },
@@ -30,14 +32,15 @@ export function useAi(): [AiSettings, (s: AiSettings) => void] {
   return [s, saveAi];
 }
 
-/** Modèle conseillé d'après le test de vitesse du PC (Réglages). */
-export function recommended(): 'leger' | 'conseille' {
-  try { const r = JSON.parse(localStorage.getItem('hr-speed') ?? 'null'); return r?.verdict === 'lent' ? 'leger' : 'conseille'; } catch { return 'conseille'; }
-}
+/** Modèle conseillé d'après le test du PC (l'équilibré tant que le test n'est pas fait). */
+export const recommended = (): ModelId => loadPc()?.reco ?? 'conseille';
 
 /* ───────────── IA incluse (application de bureau) ───────────── */
 
-export interface AiStatus { llm: string | null; speech: string | null; llm_engine: boolean; speech_engine: boolean; running: boolean; folder: string }
+export interface AiStatus { llm: string | null; speech: string | null; llm_engine: boolean; speech_engine: boolean; running: boolean; folder: string; tuning: Tuning | null }
+/** Vitesses mesurées avec le modèle installé (tokens par seconde) ; device « none » = processeur. */
+export interface Tuning { model: string; device: string; gpu: string | null; read: number; write: number }
+export const reportSeconds = (t: Tuning) => Math.round(2500 / t.read + 700 / t.write);
 export interface AiProgress { task: string; step: string; done: number; total: number }
 
 const core = () => import('@tauri-apps/api/core');
@@ -81,6 +84,11 @@ export async function aiInstall(id: string) {
   const stop = await onAiProgress((p) => { if (installing) { installing.p = p; emitInstall(); } });
   try {
     await (await core()).invoke('ai_install', { id });
+    if (LOCAL_MODELS.some((m) => m.id === id)) {
+      // Essai réel : carte graphique, puis processeur ; le plus rapide est gardé
+      installing = { id, p: { task: 'tune', step: '', done: 0, total: 2 }, err: null }; emitInstall();
+      await (await core()).invoke('ai_tune');
+    }
     installing = null;
   } catch (e) {
     installing = { id, p: null, err: String(e) };
@@ -88,6 +96,8 @@ export async function aiInstall(id: string) {
     stop(); emitInstall(); refreshStatus();
   }
 }
+/** Refait les mesures avec le modèle déjà installé. */
+export const aiRetune = (id: string) => aiInstall(id);
 export const clearInstallError = () => { installing = null; emitInstall(); };
 export async function aiCancel() { if (isDesktopApp()) await (await core()).invoke('ai_cancel'); }
 export async function aiRemove(role: 'llm' | 'speech') { await (await core()).invoke('ai_remove', { role }); refreshStatus(); }

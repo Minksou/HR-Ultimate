@@ -72,8 +72,8 @@ qui ne viendrait pas de ce projet.
 ## 🤖 IA incluse (facultative)
 
 Dans **Réglages → Intelligence artificielle**, vous pouvez installer une petite IA gratuite qui tourne sur votre
-ordinateur (Qwen 3.5, 1,3 ou 2,7 Go selon votre PC, téléchargée une seule fois), et la transcription audio (Whisper).
-Un test de quelques secondes indique si votre PC est assez puissant. Elle rédige les comptes rendus d'entretien, les
+ordinateur (Qwen 3.5, de 1,3 à 5,7 Go selon votre PC, téléchargée une seule fois), et la transcription audio (Whisper).
+Un test lit la carte graphique, la mémoire et le processeur, puis conseille le modèle adapté ; la vraie vitesse est mesurée après l'installation. Elle rédige les comptes rendus d'entretien, les
 résumés d'articles, le récap de la semaine et les dossiers de recherche, sans rien envoyer sur internet.
 Un seul modèle est gardé à la fois : en changer remplace l'ancien.
 

@@ -1,27 +1,28 @@
 import { useEffect, useState } from 'react';
-import { loadAi, recommended, saveAi } from '../lib/ai';
+import { loadAi, LOCAL_MODELS, recommended, saveAi } from '../lib/ai';
 import { isDesktopApp } from '../lib/files';
 import { tr } from '../lib/i18n';
-import { fmtSec, speedTest, type SpeedResult } from '../lib/speed';
+import { loadPc, testPc, type PcResult } from '../lib/speed';
 import { CalendarIcon, NewsIcon, PeopleIcon, PenIcon, FolderIcon } from './Icons';
 
 /** Fenêtre de bienvenue, au premier lancement : le logiciel en bref, puis le choix de l'IA. */
 export function Welcome({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
-  const [res, setRes] = useState<SpeedResult | null>(null);
+  const [res, setRes] = useState<PcResult | null>(loadPc);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const reco = LOCAL_MODELS.find((m) => m.id === recommended());
   const [choice, setChoice] = useState<'local' | 'claude' | 'chatgpt' | 'aucune'>(isDesktopApp() ? 'local' : 'claude');
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
 
   const test = async () => {
     setBusy(true);
-    const r = await speedTest();
-    localStorage.setItem('hr-speed', JSON.stringify(r));
-    setRes(r); setBusy(false);
+    try { setRes(await testPc()); } catch { setFailed(true); }
+    setBusy(false);
   };
   const finish = () => {
     const ai = loadAi();
-    if (choice === 'local') { sessionStorage.setItem('hr-autodl', recommended()); saveAi({ ...ai, subscription: true }); window.location.hash = '#/reglages/ia'; }
+    if (choice === 'local') { sessionStorage.setItem('hr-autodl', 'auto'); saveAi({ ...ai, subscription: true }); window.location.hash = '#/reglages/ia'; }
     else saveAi(choice === 'aucune' ? { ...ai, subscription: false } : { ...ai, subscription: true, provider: choice });
     onClose();
   };
@@ -53,16 +54,16 @@ export function Welcome({ onClose }: { onClose: () => void }) {
           <h2>{tr('L’intelligence artificielle, si vous voulez', 'AI, if you want')}</h2>
           <p className="muted">{tr('Certaines fonctions peuvent s’aider d’une IA : comptes rendus d’entretien, résumés d’actualités, dossiers de recherche. Tout le reste marche sans.', '')}</p>
           <div className="wl-ways">
-            <div><strong>{tr('Une petite IA sur votre PC', 'A small AI on your PC')}</strong><span className="small muted">{tr('Gratuite, sans compte, rien ne sort de l’ordinateur. Un téléchargement de 1,3 à 2,7 Go, une seule fois. Sa vitesse dépend de la puissance du PC.', '')}</span></div>
+            <div><strong>{tr('Une petite IA sur votre PC', 'A small AI on your PC')}</strong><span className="small muted">{tr('Gratuite, sans compte, rien ne sort de l’ordinateur. Un téléchargement de 1,3 à 5,7 Go, une seule fois. Sa vitesse dépend de la puissance du PC.', '')}</span></div>
             <div><strong>{tr('Votre compte Claude ou ChatGPT', 'Your Claude or ChatGPT account')}</strong><span className="small muted">{tr('Gratuit ou avec abonnement, sans clé ni crédit à acheter. Le logiciel prépare la demande sans les noms, ouvre Claude ou ChatGPT, et vous recollez la réponse.', '')}</span></div>
           </div>
           <div className={`wl-test v-${res?.verdict ?? 'none'}`}>
             {!res ? <>
-              <span className="small">{tr('Voyons ce que votre PC peut faire (quelques secondes).', '')}</span>
+              <span className="small">{failed ? tr('Le test n’a pas abouti (connexion internet ?). Vous pourrez le refaire dans les Réglages.', '') : tr('Le logiciel regarde votre carte graphique, votre mémoire et votre processeur pour choisir la bonne IA.', '')}</span>
               <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={test}>{busy ? tr('Test en cours…', 'Testing…') : tr('Tester mon PC', 'Test my PC')}</button>
             </> : <div>
               <p className="st-verdict"><span className={`st-dot ${res.verdict}`} /> {res.verdict === 'rapide' ? tr('Votre PC est assez rapide pour la petite IA.', '') : res.verdict === 'correct' ? tr('Votre PC convient pour les comptes rendus ; la transcription audio sera assez lente.', '') : tr('Votre PC est un peu juste : le modèle léger, ou Claude et ChatGPT, seront plus agréables.', '')}</p>
-              <p className="small muted">{tr(`Compte rendu d’entretien estimé : ${fmtSec(res.reportSec)}.`, '')}</p>
+              <p className="small muted">{tr(`${res.gpu ? `Carte graphique : ${res.gpu.name}. ` : ''}Modèle conseillé : ${reco?.label}, ${reco?.size.toLocaleString('fr-FR')} Go.`, '')}</p>
             </div>}
           </div>
           <div className="wl-actions"><button type="button" className="btn btn-ghost" onClick={() => setStep(0)}>{tr('Retour', 'Back')}</button><button type="button" className="btn btn-primary" onClick={() => setStep(2)}>{tr('Suivant', 'Next')}</button></div>
@@ -73,7 +74,7 @@ export function Welcome({ onClose }: { onClose: () => void }) {
           <div className="wl-choices">
             {isDesktopApp() && <label className={`st-model${choice === 'local' ? ' on' : ''}`}><input type="radio" checked={choice === 'local'} onChange={() => setChoice('local')} />
               <span className="st-model-top"><strong>{tr('Installer la petite IA sur mon PC', 'Install the small AI')}</strong>{res && res.verdict !== 'lent' && <span className="rs-free">{tr('Conseillé pour votre PC', 'Recommended')}</span>}</span>
-              <span className="small muted">{tr(`Gratuite, rien ne sort du PC. ${recommended() === 'leger' ? '1,3' : '2,7'} Go, téléchargés en arrière-plan : vous pouvez déjà travailler. Claude et ChatGPT restent disponibles en plus.`, '')}</span></label>}
+              <span className="small muted">{tr(`Gratuite, rien ne sort du PC. ${res ? `Modèle ${reco?.label}, ${reco?.size.toLocaleString('fr-FR')} Go, téléchargé` : 'Le modèle est choisi selon votre PC et téléchargé'} en arrière-plan : vous pouvez déjà travailler. Claude et ChatGPT restent disponibles en plus.`, '')}</span></label>}
             <label className={`st-model${choice === 'claude' ? ' on' : ''}`}><input type="radio" checked={choice === 'claude'} onChange={() => setChoice('claude')} />
               <span className="st-model-top"><strong>{tr('Mon compte Claude', 'My Claude account')}</strong></span>
               <span className="small muted">{tr('Un compte gratuit suffit. Conseillé pour les questions de droit difficiles.', '')}</span></label>
