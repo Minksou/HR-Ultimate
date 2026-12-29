@@ -67,8 +67,8 @@ export const BUILTIN_SOURCES: Source[] = [
   { id: 'urssaf', name: 'Urssaf', kind: 'officiel', url: 'https://www.urssaf.fr/accueil/actualites.html', themes: ['paie', 'protection'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=site%3Aurssaf.fr%20when%3A30d', filter: true, builtin: true },
   { id: 'cnil', name: 'CNIL', kind: 'officiel', url: 'https://www.cnil.fr/fr/actualites', themes: ['rgpd', 'recrutement'], feed: 'https://www.cnil.fr/rss', builtin: true },
   { id: 'inrs', name: 'INRS (santé et sécurité au travail)', kind: 'officiel', url: 'https://www.inrs.fr/actualites.html', themes: ['qvt'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=site%3Ainrs.fr%20when%3A30d', filter: true, builtin: true },
-  { id: 'france-travail', name: 'France Travail – actualité employeurs', kind: 'officiel', url: 'https://www.francetravail.fr/employeur', themes: ['recrutement', 'formation'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%22France%20Travail%22%20employeurs%20when%3A30d', builtin: true },
-  { id: 'cassation', name: 'Jurisprudence sociale (Cour de cassation)', kind: 'officiel', url: 'https://www.courdecassation.fr/recherche-judilibre?search_api_fulltext=&chamber[]=soc', themes: ['droit', 'cse'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%22chambre%20sociale%22%20%22Cour%20de%20cassation%22%20when%3A30d', builtin: true },
+  { id: 'france-travail', name: 'France Travail – actualité employeurs', kind: 'presse', url: 'https://www.francetravail.fr/employeur', themes: ['recrutement', 'formation'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%22France%20Travail%22%20employeurs%20when%3A30d', builtin: true },
+  { id: 'cassation', name: 'Jurisprudence sociale (Cour de cassation)', kind: 'presse', url: 'https://www.courdecassation.fr/recherche-judilibre?search_api_fulltext=&chamber[]=soc', themes: ['droit', 'cse'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%22chambre%20sociale%22%20%22Cour%20de%20cassation%22%20when%3A30d', builtin: true },
   { id: 'agefiph', name: 'Handicap et emploi (Agefiph, OETH)', kind: 'presse', url: 'https://www.agefiph.fr/actualites', themes: ['egalite'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=%28Agefiph%20OR%20OETH%20OR%20%22travailleurs%20handicap%C3%A9s%22%29%20employeur%20when%3A30d', filter: true, builtin: true },
   // Presse RH
   { id: 'actuel-rh', name: 'ActuEL RH', kind: 'presse', url: 'https://www.actuel-rh.fr', themes: ['droit', 'paie', 'management'], feed: 'https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q=site%3Aactuel-rh.fr%20when%3A30d', builtin: true, paywall: true },
@@ -382,4 +382,66 @@ export function addCustomTheme(label: string, keywords: string) {
 export function inTheme(it: Item, t: ThemeDef) {
   if (!t.custom) return it.theme === t.id;
   return (t.keywords ?? t.label).split(',').map((k) => k.trim()).filter(Boolean).some((k) => matches(it, k));
+}
+
+/* ───────────── L'essentiel : les actualités importantes (sans IA) ───────────── */
+
+/** Mots qui signalent un vrai changement pour l'entreprise, avec l'explication affichée. */
+const SIGNALS: { re: RegExp; why: string; w: number }[] = [
+  { re: /\b(decret|arrete|ordonnance|loi|projet de loi|plfss|budget 20\d\d|circulaire|instruction)\b/, why: 'Nouveau texte', w: 3 },
+  { re: /\b(entre en vigueur|entree en vigueur|a compter du|a partir du|des le|1er (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)|au \d{1,2} \w+ 20\d\d)\b/, why: 'Date à retenir', w: 3 },
+  { re: /\b(obligation|obligatoire|interdit|interdiction|sanction|amende|penalite|mise en demeure|controle)\b/, why: 'Obligation employeur', w: 2 },
+  { re: /\b(smic|plafond|taux|bareme|cotisation|contribution|exoneration|revalorisation|indemnite|titres?-restaurant|avantage en nature|dsn)\b/, why: 'Paie et cotisations', w: 2 },
+  { re: /\b(cour de cassation|chambre sociale|conseil d.etat|jurisprudence|prud.?hom|arret du)\b/, why: 'Jurisprudence', w: 2 },
+  { re: /\b(reforme|nouveau|nouvelle|nouveaux|change|changement|fin de|suppression|supprime|remplace|simplification)\b/, why: 'Ce qui change', w: 1 },
+];
+const SOFT = /\b(comment|conseils?|astuces?|idees?|pourquoi|temoignage|portrait|podcast|webinaire|quiz|top \d+|\d+ (choses|questions|erreurs|conseils))\b|\?$/;
+
+const GENERIC = new Set('employeur employeurs salarie salaries salariee entreprise entreprises travail travailleurs obligation obligations obligatoire droit droits emploi france nouvelle nouveau nouveaux 2026 2027 2028 ressources humaines guide quoi'.split(' '));
+const titleWords = (t: string) => new Set(fold(t).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !STOP.has(w) && !GENERIC.has(w)));
+
+export interface Important { it: Item; score: number; reasons: string[]; also: number; near: Set<number>; idx: number }
+
+/**
+ * Classe les articles d'une période par importance :
+ * source officielle, nouvelle règle ou date d'effet, paie, jurisprudence,
+ * et surtout le même sujet repris par plusieurs sources différentes.
+ */
+export function importantItems(items: Item[], kindOf: (sourceId: string) => SourceKind | undefined, n = 5): Important[] {
+  const words = items.map((it) => titleWords(it.title));
+  const scored: Important[] = items.map((it, i) => {
+    const t = fold(`${it.title} ${it.summary}`);
+    const reasons: string[] = [];
+    let score = 0;
+    const kind = kindOf(it.sourceId);
+    if (kind === 'officiel') { score += 3; reasons.push('Source officielle'); }
+    if (kind === 'youtube') score -= 1;
+    for (const s of SIGNALS) if (s.re.test(t)) { score += s.w; if (reasons.length < 3) reasons.push(s.why); }
+    if (SOFT.test(fold(it.title))) score -= 2;
+    // Même sujet repris ailleurs : au moins 2 mots importants du titre en commun, autre source
+    const others = new Set<string>();
+    const near = new Set<number>();
+    items.forEach((o, j) => {
+      if (j === i) return;
+      let common = 0;
+      words[i].forEach((w) => { if (words[j].has(w)) common++; });
+      if (common < 2) return;
+      near.add(j);
+      if (o.sourceId !== it.sourceId) others.add(o.sourceId);
+    });
+    const also = others.size;
+    if (also) { score += Math.min(also, 3) * 2; reasons.unshift(`Repris par ${also + 1} sources`); }
+    return { it, score, reasons: [...new Set(reasons)].slice(0, 3), also, near, idx: i };
+  });
+  scored.sort((a, b) => b.score - a.score || b.it.date.localeCompare(a.it.date));
+  // Un seul article par sujet
+  const out: Important[] = [];
+  for (const s of scored) {
+    if (s.score < 3) break;
+    // Même sujet qu'un article déjà retenu (directement ou par un article commun) : on passe
+    if (out.some((o) => o.near.has(s.idx) || [...o.near].some((j) => s.near.has(j)))) continue;
+    out.push(s);
+    if (out.length >= n) break;
+  }
+  return out;
 }

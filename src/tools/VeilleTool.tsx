@@ -4,7 +4,7 @@ import { isDemo, loadFullArticle, refDate, refreshAll, useVeille } from '../lib/
 import { discoverFeed, fetchText, parseFeed } from '../lib/feeds';
 import { openInAssistant, useAi } from '../lib/ai';
 import {
-  BUILTIN_SOURCES, DEMO_ITEMS, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, activeThemes, addCustomTheme, inTheme, loadCustomThemes, loadRemovedThemes, saveCustomThemes, saveRemovedThemes, themeDef, type ThemeDef, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
+  BUILTIN_SOURCES, DEMO_ITEMS, importantItems, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, activeThemes, addCustomTheme, inTheme, loadCustomThemes, loadRemovedThemes, saveCustomThemes, saveRemovedThemes, themeDef, type ThemeDef, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
   quickSummary, saveCustomSources, saveFavs, saveHidden, saveRead, saveTopics, sourceStats, type Item, type Source, type SourceKind, type Theme,
 } from '../lib/veille';
 
@@ -419,7 +419,7 @@ function Meta({ it, source, isNew, fav }: { it: Item; source?: Source; isNew: bo
     <div className="vl-meta small">
       {source && <span className="vl-meta-src"><KindIcon kind={source.kind} size={13} />{source.name}</span>}
       <span className="muted">{dateFr(it.date)}</span>
-      {it.video && <span className="vl-meta-video"><Play size={11} />{it.video.minutes} min</span>}
+      {it.video && <span className="vl-meta-video"><Play size={11} />{it.video.minutes ? `${it.video.minutes} min` : 'Vidéo'}</span>}
       {isNew && <span className="vl-new">{tr('Nouveau', 'New')}</span>}
       {fav && <span className="vl-fav"><Star on size={13} /></span>}
     </div>
@@ -550,6 +550,49 @@ function History({ items, srcById, onOpen }: ListProps) {
   );
 }
 
+
+/* ───────────── L'essentiel du jour / de la semaine ───────────── */
+
+function Essentials({ items, srcById, onOpen, readIds }: { items: Item[]; srcById: (id: string) => Source | undefined; onOpen: (it: Item) => void; readIds: string[] }) {
+  const [span, setSpan] = useState<'jour' | 'semaine'>('jour');
+  const ref = refDate();
+  const dayAgo = (n: number) => new Date(Date.parse(ref) - n * 86400_000).toISOString().slice(0, 10);
+  const picks = useMemo(() => {
+    const kind = (id: string) => srcById(id)?.kind;
+    if (span === 'semaine') return importantItems(items.filter((it) => it.date >= dayAgo(6)), kind, 5);
+    // Le jour : aujourd'hui, ou les 2 derniers jours s'il y a peu de nouveautés
+    let pool = items.filter((it) => it.date >= dayAgo(0));
+    if (pool.length < 6) pool = items.filter((it) => it.date >= dayAgo(1));
+    return importantItems(pool, kind, 3);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, span, ref]);
+  return (
+    <section className="vl-essential">
+      <div className="vl-essential-head">
+        <div><h2>{tr('L’essentiel', 'Key news')}</h2><span className="muted small">{tr('Ce qui compte vraiment pour l’entreprise, repéré par le logiciel', 'What really matters, picked by the app')}</span></div>
+        <span className="grow" />
+        <div className="seg">
+          <button type="button" className={span === 'jour' ? 'active' : ''} onClick={() => setSpan('jour')}>{tr('Du jour', 'Today')}</button>
+          <button type="button" className={span === 'semaine' ? 'active' : ''} onClick={() => setSpan('semaine')}>{tr('De la semaine', 'This week')}</button>
+        </div>
+      </div>
+      {picks.length ? <ol className="vl-essential-list">
+        {picks.map(({ it, reasons }, i) => {
+          const src = srcById(it.sourceId);
+          return <li key={it.id} className={readIds.includes(it.id) ? 'read' : ''}>
+            <span className="vl-essential-n">{i + 1}</span>
+            <button type="button" className="vl-essential-body" onClick={() => onOpen(it)}>
+              <strong>{it.title}</strong>
+              <span className="small muted">{src?.name} · {dateFr(it.date)}</span>
+              <span className="vl-why">{reasons.map((r) => <i key={r}>{r}</i>)}</span>
+            </button>
+          </li>;
+        })}
+      </ol> : <p className="muted small">{tr('Rien de marquant pour l’instant : pas de nouvelle règle ni de sujet repris par plusieurs sources.', 'Nothing major yet.')}</p>}
+    </section>
+  );
+}
+
 /* ───────────── Écran principal ───────────── */
 
 export function VeilleTool() {
@@ -665,6 +708,7 @@ export function VeilleTool() {
               <input className="filter" value={topicInput} placeholder={tr('Nouveau sujet à suivre…', 'New topic…')} onChange={(e) => setTopicInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} />
             </div>
           )}
+          {tab === 'une' && !q.trim() && theme === 'tous' && <Essentials items={visible} srcById={srcById} onOpen={open} readIds={readIds} />}
           {feed}
         </>
       )}
