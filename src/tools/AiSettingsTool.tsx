@@ -1,30 +1,85 @@
 import { useEffect, useState } from 'react';
 import { fmtSec, speedTest, type SpeedResult } from '../lib/speed';
 import { getLang, setLang, tr as _tr } from '../lib/i18n';
-import { useAi } from '../lib/ai';
+import { aiCancel, aiInstall, aiRemove, clearInstallError, LOCAL_MODELS, recommended, SPEECH_MODELS, useAi, useAiStatus, useInstall } from '../lib/ai';
+import { isDesktopApp } from '../lib/files';
 
 const tr = _tr;
 
-/** Onglet IA des Réglages (version 0.7) : compte Claude/ChatGPT maintenant, IA incluse dans la prochaine version. */
+const go = (n: number) => (n >= 1e9 ? `${(n / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(n / 1e6)} Mo`);
+
+/** Carte d'installation d'un modèle (IA ou transcription) : choix, téléchargement avec progression, suppression. */
+function InstallCard({ role, title, intro, models, installed, reco }: { role: 'llm' | 'speech'; title: string; intro: string; models: { id: string; label: string; name: string; size: number; note: string; speed?: string }[]; installed: string | null; reco: string }) {
+  const inst = useInstall();
+  const mine = inst && models.some((m) => m.id === inst.id) ? inst : null;
+  const other = inst && !mine && !inst.err;
+  const [choice, setChoice] = useState(installed ?? reco);
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => { if (installed) setChoice(installed); }, [installed]);
+  const cur = models.find((m) => m.id === installed);
+  const p = mine?.p;
+  const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
+  return (
+    <div className="rs-card st-card">
+      <div className="rs-card-head"><strong>{title}</strong><span className="rs-free">{tr('Gratuit, sur votre PC', 'Free')}</span></div>
+      <p className="small">{intro}</p>
+      {cur && !mine && <div className="st-on">
+        <div><strong>{cur.label} · {cur.name}</strong><span className="muted small"> · {cur.size.toLocaleString('fr-FR')} Go · {tr('installée', 'installed')}</span></div>
+        {!confirm ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirm(true)}>{tr('Supprimer', 'Remove')}</button>
+          : <span className="small">{tr('Supprimer et libérer la place ?', 'Remove?')} <button type="button" className="btn btn-sm vl-danger" onClick={() => { void aiRemove(role); setConfirm(false); }}>{tr('Oui', 'Yes')}</button> <button type="button" className="linklike" onClick={() => setConfirm(false)}>{tr('Non', 'No')}</button></span>}
+      </div>}
+      <div className="st-models">
+        {models.map((m) => <label key={m.id} className={`st-model${choice === m.id ? ' on' : ''}`}>
+          <input type="radio" name={`m-${role}`} checked={choice === m.id} disabled={!!mine} onChange={() => setChoice(m.id)} />
+          <span className="st-model-top"><strong>{m.label}</strong>{m.id === reco && <span className="rs-free">{tr('Conseillé pour votre PC', 'Recommended')}</span>}{m.id === installed && <span className="vl-soon">{tr('Installé', 'Installed')}</span>}</span>
+          <span className="small">{m.name} · {m.size.toLocaleString('fr-FR')} Go</span>
+          <span className="small muted">{m.speed ? tr(`Compte rendu d’entretien : ${m.speed}. ${m.note}`, m.note) : m.note}</span>
+        </label>)}
+      </div>
+      {mine && !mine.err ? <div className="st-dl">
+        <div className="ts-progress"><div style={{ width: `${pct}%` }} /><span className="small muted">{p ? `${p.step === 'moteur' ? tr('Moteur', 'Engine') : tr('Modèle', 'Model')} : ${go(p.done)} / ${go(p.total)} (${pct} %)` : tr('Préparation…', 'Starting…')}</span></div>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void aiCancel()}>{tr('Annuler', 'Cancel')}</button>
+        <p className="small muted">{tr('Vous pouvez continuer à utiliser le logiciel pendant le téléchargement.', 'You can keep working.')}</p>
+      </div> : choice !== installed && <button type="button" className="btn btn-primary" disabled={!!other} onClick={() => void aiInstall(choice)}>
+        {installed ? tr(`Remplacer par ${models.find((m) => m.id === choice)?.label} (${models.find((m) => m.id === choice)?.size.toLocaleString('fr-FR')} Go)`, 'Replace') : tr(`Installer (${models.find((m) => m.id === choice)?.size.toLocaleString('fr-FR')} Go)`, 'Install')}
+      </button>}
+      {other && <p className="small muted">{tr('Un autre téléchargement est en cours : attendez qu’il se termine.', 'Another download is running.')}</p>}
+      {mine?.err && <p className="small vl-warn">{mine.err === 'annulé' ? tr('Téléchargement annulé.', 'Cancelled.') : tr(`Le téléchargement n’a pas abouti : ${mine.err}`, mine.err)} <button type="button" className="linklike" onClick={clearInstallError}>OK</button></p>}
+      {installed && choice !== installed && !mine && <p className="small muted">{tr('L’ancien modèle sera supprimé : un seul à la fois.', 'The old model will be removed.')}</p>}
+    </div>
+  );
+}
+
+/** Onglet IA des Réglages : IA incluse (sur le PC), transcription, compte Claude/ChatGPT. */
 function AiTab() {
   const [ai, setAi] = useAi();
+  const st = useAiStatus();
+  const desktop = isDesktopApp();
+  useEffect(() => {
+    const auto = sessionStorage.getItem('hr-autodl');
+    if (auto && desktop) { sessionStorage.removeItem('hr-autodl'); void aiInstall(auto); }
+  }, [desktop]);
   return (
     <div className="st-grid">
+      {desktop ? <>
+        <InstallCard role="llm" title={tr('IA incluse, sur votre PC', 'Built-in AI')} installed={st?.llm ?? null} reco={recommended()} models={LOCAL_MODELS}
+          intro={tr('Une petite IA gratuite, téléchargée une seule fois, qui tourne sur votre ordinateur : pas de compte, pas d’internet, rien ne quitte le PC. Elle rédige les comptes rendus, les résumés et les dossiers.', 'A free AI that runs on your PC.')} />
+        <InstallCard role="speech" title={tr('Transcription audio', 'Speech to text')} installed={st?.speech ?? null} reco="precise" models={SPEECH_MODELS}
+          intro={tr('Le moteur qui transforme vos enregistrements d’entretien en texte, sur votre PC. Aucun enregistrement n’est envoyé sur internet.', 'Transcribes recordings on your PC.')} />
+      </> : <div className="rs-card st-card">
+        <div className="rs-card-head"><strong>{tr('IA incluse, sur votre PC', 'Built-in AI')}</strong></div>
+        <p className="small">{tr('Disponible dans le logiciel installé sur Windows : une petite IA gratuite et la transcription audio, qui tournent sur l’ordinateur.', 'Available in the Windows app.')}</p>
+      </div>}
+      <SpeedCard />
       <div className="rs-card st-card">
-        <div className="rs-card-head"><strong>{tr('Votre compte Claude ou ChatGPT', 'Your Claude or ChatGPT account')}</strong><span className="rs-free">{tr('Disponible', 'Available')}</span></div>
-        <p className="small">{tr('Gratuit ou avec abonnement, sans clé ni crédit à acheter. Le bouton IA prépare la demande sans les noms, ouvre Claude ou ChatGPT dans votre navigateur, et vous recollez la réponse : le logiciel remet les vrais noms et la met en forme.', 'Use your own account.')}</p>
-        <label className="rs-keep small"><input type="checkbox" checked={ai.subscription} onChange={(e) => setAi({ ...ai, subscription: e.target.checked })} /> {tr('Utiliser l’IA dans le logiciel', 'Use AI in the app')}</label>
+        <div className="rs-card-head"><strong>{tr('Votre compte Claude ou ChatGPT', 'Your Claude or ChatGPT account')}</strong><span className="rs-paid">{tr('Facultatif', 'Optional')}</span></div>
+        <p className="small">{tr('Pour les cas difficiles, ou si votre PC est trop juste. Gratuit ou avec abonnement, sans clé ni crédit à acheter. Le bouton prépare la demande sans les noms, ouvre Claude ou ChatGPT dans votre navigateur, et vous recollez la réponse : le logiciel remet les vrais noms.', 'Use your own account.')}</p>
+        <label className="rs-keep small"><input type="checkbox" checked={ai.subscription} onChange={(e) => setAi({ ...ai, subscription: e.target.checked })} /> {tr('Afficher le bouton « Ouvrir dans… »', 'Show the button')}</label>
         <div className="seg st-provider">
           <button type="button" className={ai.provider === 'claude' ? 'active' : ''} onClick={() => setAi({ ...ai, provider: 'claude' })}>Claude</button>
           <button type="button" className={ai.provider === 'chatgpt' ? 'active' : ''} onClick={() => setAi({ ...ai, provider: 'chatgpt' })}>ChatGPT</button>
         </div>
-        <p className="small muted">{tr('Pour les questions de droit du travail difficiles, Claude donne en général les réponses les plus solides.', '')}</p>
       </div>
-      <div className="rs-card st-card">
-        <div className="rs-card-head"><strong>{tr('IA incluse, sur votre PC', 'Built-in AI')}</strong><span className="vl-soon">{tr('Prochaine version', 'Next version')}</span></div>
-        <p className="small">{tr('Une petite IA gratuite, téléchargée une seule fois (environ 3 Go), qui tournera sur votre ordinateur : pas de compte, pas d’internet, rien ne quitte le PC. Elle fera aussi la transcription audio des entretiens. Faites le test ci-dessous pour savoir si votre PC pourra la faire tourner.', 'Coming in the next version.')}</p>
-      </div>
-      <SpeedCard />
     </div>
   );
 }
@@ -35,17 +90,17 @@ export function SpeedCard({ compact = false }: { compact?: boolean }) {
   const [busy, setBusy] = useState(false);
   const run = async () => { setBusy(true); const r = await speedTest(); localStorage.setItem('hr-speed', JSON.stringify(r)); setRes(r); setBusy(false); };
   const text = res && {
-    rapide: tr('Votre PC sera assez rapide pour l’IA incluse.', 'Fast PC.'),
-    correct: tr('Votre PC conviendra pour les comptes rendus. La transcription audio sera lente : vous pourrez la lancer et continuer à travailler, ou utiliser Teams ou Word pour transcrire.', 'OK PC.'),
-    lent: tr('Votre PC est un peu juste pour l’IA incluse. Gardez plutôt votre compte Claude ou ChatGPT.', 'Slow PC.'),
+    rapide: tr('Votre PC est assez rapide pour l’IA incluse.', 'Fast PC.'),
+    correct: tr('Votre PC convient pour les comptes rendus. La transcription audio sera assez lente : lancez-la et continuez à travailler, ou utilisez la transcription de Teams ou de Word.', 'OK PC.'),
+    lent: tr('Votre PC est un peu juste : prenez le modèle Léger, ou utilisez votre compte Claude ou ChatGPT.', 'Slow PC.'),
   }[res.verdict];
   return (
     <div className={`rs-card st-speed v-${res?.verdict ?? 'none'}${compact ? ' compact' : ''}`}>
       <div className="rs-card-head"><strong>{tr('Votre PC peut-il faire tourner l’IA ?', 'Can your PC run the AI?')}</strong><button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={run}>{busy ? tr('Test en cours…', 'Testing…') : res ? tr('Refaire le test', 'Test again') : tr('Tester mon PC (quelques secondes)', 'Test my PC')}</button></div>
       {res ? <>
         <p className="st-verdict"><span className={`st-dot ${res.verdict}`} /> {text}</p>
-        <p className="small muted">{tr(`Compte rendu d’entretien : ${fmtSec(res.reportSec)}. Transcription d’un entretien de 45 min : environ ${res.transcribeMin45} min. (${res.cores} cœurs, environ ${res.ram} Go de mémoire.)`, '')}</p>
-      </> : <p className="small muted">{tr('Un petit calcul de quelques secondes pour savoir si l’IA incluse (prochaine version) sera agréable à utiliser sur cet ordinateur.', 'A short test.')}</p>}
+        <p className="small muted">{tr(`Compte rendu d’entretien : ${fmtSec(res.reportSec)}. Transcription d’un entretien de 45 min : environ ${res.transcribeMin45} min. (${res.cores} cœurs.)`, '')}</p>
+      </> : <p className="small muted">{tr('Un petit calcul de quelques secondes pour savoir si l’IA incluse sera agréable à utiliser sur cet ordinateur.', 'A short test.')}</p>}
     </div>
   );
 }

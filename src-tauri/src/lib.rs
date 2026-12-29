@@ -1,3 +1,4 @@
+mod ai;
 mod calendar;
 mod web;
 
@@ -109,6 +110,11 @@ pub fn run() {
     tauri::Builder::default()
         .manage(SavedFiles::default())
         .manage(calendar::CalendarState::default())
+        .manage(ai::AiState::default())
+        .setup(|app| {
+            ai::start_idle_watch(app.handle().clone());
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -124,8 +130,20 @@ pub fn run() {
             calendar::calendar_delete,
             calendar::calendar_open_link,
             web::fetch_public,
-            web::open_web
+            web::open_web,
+            ai::ai_status,
+            ai::ai_install,
+            ai::ai_cancel,
+            ai::ai_remove,
+            ai::ai_generate,
+            ai::ai_transcribe
         ])
-        .run(tauri::generate_context!())
-        .expect("erreur au lancement d'HR Ultimate");
+        .build(tauri::generate_context!())
+        .expect("erreur au lancement d'HR Ultimate")
+        .run(|app, event| {
+            // Le moteur d'IA s'arrête avec le logiciel
+            if let tauri::RunEvent::Exit = event {
+                ai::stop_server(app);
+            }
+        });
 }

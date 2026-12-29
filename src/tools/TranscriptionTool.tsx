@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { downloadBlob } from '../lib/files';
+import { downloadBlob, isDesktopApp } from '../lib/files';
+import { aiCancel, aiTranscribe, onAiProgress, SPEECH_MODELS, useAiStatus } from '../lib/ai';
 import { tr } from '../lib/i18n';
 import { AiAction, AiText } from '../components/AiAction';
 
@@ -102,6 +103,24 @@ export function TranscriptionTool() {
   const [consent, setConsent] = useState(false);
   const [speakers, setSpeakers] = useState(true);
   const [segs, setSegs] = useState<Seg[] | null>(null);
+  const st = useAiStatus();
+  const [tProg, setTProg] = useState<number | null>(null);
+  const [tErr, setTErr] = useState<string | null>(null);
+  const transcribe = async () => {
+    if (!file) return;
+    setTErr(null); setTProg(0);
+    const stop = await onAiProgress((p) => { if (p.task === 'transcribe') setTProg(p.total ? (p.done / p.total) * 100 : 0); });
+    try {
+      const blob = await (await fetch(file.url)).blob();
+      const out = await aiTranscribe(blob);
+      // Les questions sont en général posées par la personne qui mène l'entretien
+      setSegs(out.map((x) => ({ t: Math.round(x.t), who: /\?\s*$/.test(x.text) ? 0 : 1, text: x.text })));
+      if (!names[0] || names[0] === 'Personne 1') setNames(['Recruteur', 'Candidat', ...names.slice(2)]);
+    } catch (e) {
+      const m = String(e);
+      setTErr(m.includes('decode') || m.includes('EncodingError') ? tr('Ce fichier audio n’a pas pu être lu. Essayez un MP3, M4A ou WAV.', 'Audio file not readable.') : m === 'annulé' ? null : m);
+    } finally { stop(); setTProg(null); }
+  };
   const [names, setNames] = useState(['Recruteur', 'Candidate']);
   const [paste, setPaste] = useState('');
   const [showPaste, setShowPaste] = useState(false);
@@ -250,9 +269,19 @@ export function TranscriptionTool() {
           </div>
 
           <div className="rs-card ts-soon">
-            <div className="rs-card-head"><strong>{tr('Transcrire l’audio automatiquement', 'Automatic transcription')}</strong><span className="vl-soon">{tr('Prochaine version', 'Next version')}</span></div>
-            <p className="small muted">{tr('Bientôt, le logiciel transformera l’enregistrement en texte directement sur votre PC, sans rien envoyer. En attendant : utilisez la transcription de Teams ou de Word (bouton « Importer » ci-dessus), ou collez le texte.', 'Coming soon. Meanwhile, import a Teams or Word transcript.')}</p>
+            <div className="rs-card-head"><strong>{tr('Transcrire l’audio sur votre PC', 'Transcribe on your PC')}</strong>{st?.speech && <span className="rs-free">{SPEECH_MODELS.find((m) => m.id === st.speech)?.label}</span>}</div>
             <label className="rs-keep small ts-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {tr('La personne enregistrée a donné son accord', 'The recorded person agreed')}</label>
+            {!isDesktopApp() ? <p className="small muted">{tr('Disponible dans le logiciel installé sur Windows. Ici : importez une transcription Teams ou Word, ou collez le texte.', 'Available in the Windows app.')}</p>
+              : !st?.speech ? <p className="small muted">{tr('La transcription se fait sur votre PC, sans rien envoyer. Elle s’installe une fois (0,2 à 0,6 Go) :', 'Install it once:')} <a href="#/reglages/ia">{tr('installer la transcription', 'install it')}</a>. {tr('Sinon, importez la transcription de Teams ou de Word.', '')}</p>
+              : tProg !== null ? <>
+                <div className="ts-progress"><div style={{ width: `${tProg}%` }} /><span className="small muted">{tProg < 1 ? tr('Préparation de l’audio…', 'Preparing…') : `${Math.round(tProg)} %`}</span></div>
+                <p className="small muted">{tr('Vous pouvez utiliser le reste du logiciel pendant ce temps.', 'You can keep working.')} <button type="button" className="linklike" onClick={() => void aiCancel()}>{tr('Annuler', 'Cancel')}</button></p>
+              </> : <>
+                <button type="button" className="btn btn-primary rs-run" disabled={!file || !consent} onClick={() => void transcribe()}>{tr('Transcrire', 'Transcribe')}</button>
+                {!file && <p className="small muted">{tr('Choisissez ou enregistrez d’abord un audio.', 'Choose an audio file first.')}</p>}
+                {file && !consent && <p className="small muted">{tr('Cochez l’accord de la personne enregistrée.', 'Tick the consent box.')}</p>}
+              </>}
+            {tErr && <p className="small vl-warn">{tErr}</p>}
           </div>
           {!segs && <button type="button" className="linklike small" onClick={loadDemo}>{tr('Voir avec un entretien d’exemple', 'Try with a sample interview')}</button>}
         </div>
@@ -320,7 +349,7 @@ export function TranscriptionTool() {
 
         {view === 'ia' && <div className="ts-doc">
           <div className="ts-doc-head">
-            <span className="rs-paid">{tr('Avec votre compte Claude ou ChatGPT', 'With your Claude or ChatGPT account')}</span>
+            <span className="rs-paid">{tr('IA incluse ou votre compte Claude / ChatGPT', 'Built-in AI or your account')}</span>
             <span className="small muted">{tr('L’IA lit la transcription et rédige une synthèse à transmettre. Les noms sont remplacés avant l’envoi (« Candidate A ») et remis ensuite.', 'AI summary.')}</span>
           </div>
           {!aiText ? <div className="rs-empty">

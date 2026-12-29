@@ -1149,3 +1149,11 @@ input[type='checkbox'].form-spot { padding: 0; accent-color: #2a2723; }
 .vl-essential-body:hover strong { text-decoration: underline; }
 .vl-why { display: flex; gap: .35rem; flex-wrap: wrap; }
 .vl-why i { font-style: normal; font-size: .72rem; padding: .08rem .45rem; border-radius: 999px; border: 1px solid var(--line, #d9d1c3); color: var(--muted, #6b645b); }
+
+.ai-live { margin-top: .6rem; border: 1px dashed var(--line, #d9d1c3); border-radius: 10px; padding: .6rem .8rem; background: var(--tile, #efe9df); }
+.ai-live-head { display: flex; justify-content: space-between; gap: .5rem; }
+.ai-live-text { white-space: pre-wrap; font-size: .9rem; max-height: 320px; overflow: auto; margin-top: .4rem; }
+.st-dl { display: grid; gap: .4rem; }
+.vl-aisum { font-size: .95rem; }
+.vl-aisum h2, .vl-aisum h3 { font-size: 1rem; margin: .6rem 0 .3rem; }
+.vl-recap-ai { background: var(--tile, #efe9df); border-radius: 12px; padding: .8rem 1rem; margin: .5rem 0 1rem; }
