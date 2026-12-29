@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../lib/i18n';
 import { isDemo, loadFullArticle, refDate, refreshAll, useVeille } from '../lib/veilleStore';
 import { discoverFeed, fetchText, parseFeed } from '../lib/feeds';
-import { openInAssistant, useAi } from '../lib/ai';
+import { aiGenerate, openInAssistant, useAi, useAiStatus } from '../lib/ai';
+import { AI_SYSTEM, AiText } from '../components/AiAction';
 import {
-  BUILTIN_SOURCES, DEMO_ITEMS, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, activeThemes, addCustomTheme, inTheme, loadCustomThemes, loadRemovedThemes, saveCustomThemes, saveRemovedThemes, themeDef, type ThemeDef, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
+  BUILTIN_SOURCES, DEMO_ITEMS, importantItems, loadRemoved, periodBounds, saveRemoved, topSubjects, KIND_LABEL, activeThemes, addCustomTheme, inTheme, loadCustomThemes, loadRemovedThemes, saveCustomThemes, saveRemovedThemes, themeDef, type ThemeDef, guessSource, hostOf, linkedinSearch, loadCustomSources, loadFavs, loadHidden, loadRead, loadTopics, matches,
   quickSummary, saveCustomSources, saveFavs, saveHidden, saveRead, saveTopics, sourceStats, type Item, type Source, type SourceKind, type Theme,
 } from '../lib/veille';
 
@@ -145,7 +146,17 @@ function Reader({ it: start, source, fav, onFav, onClose, page }: { it: Item; so
     try { setIt(await loadFullArticle(it)); } catch { setErr(tr('Ce site ne se laisse pas lire ici. Ouvrez l’article sur le site d’origine.', 'This site cannot be read here.')); }
     setLoading(false);
   };
-  const aiSummary = () => openInAssistant(ai.provider, `Résume en français, en 5 points courts, cet article d'actualité RH pour un responsable RH, puis indique ce qu'il change concrètement pour l'entreprise.\n\nTitre : ${it.title}\nSource : ${it.url}\n\n${it.body.join('\n\n')}`);
+  const st = useAiStatus();
+  const [sum, setSum] = useState<string | null>(null);
+  const [sumBusy, setSumBusy] = useState(false);
+  useEffect(() => setSum(null), [start]);
+  const sumPrompt = () => `Résume en français, en 5 points courts, cet article d'actualité RH pour un responsable RH, puis indique ce qu'il change concrètement pour l'entreprise.\n\nTitre : ${it.title}\nSource : ${it.url}\n\n${it.body.join('\n\n').slice(0, 12000)}`;
+  const aiSummary = async () => {
+    if (!st?.llm) { void openInAssistant(ai, sumPrompt()); return; }
+    setSumBusy(true); setSum('');
+    try { setSum(await aiGenerate(AI_SYSTEM, sumPrompt(), (t) => setSum(t), 600)); } catch (e) { setSum(tr(`L’IA incluse n’a pas pu répondre : ${e}`, String(e))); }
+    setSumBusy(false);
+  };
   return (
     <article className={`vl-reader${page ? ' vl-reader-page' : ''}`}>
       {page && <button type="button" className="btn btn-ghost btn-sm vl-back" onClick={onClose}>{tr('← Retour aux articles', '← Back')}</button>}
@@ -170,9 +181,9 @@ function Reader({ it: start, source, fav, onFav, onClose, page }: { it: Item; so
             <strong>{tr('En bref', 'In short')}</strong>
             <span className="muted small">{tr('Phrases clés repérées par le logiciel, gratuit', 'Key sentences, free')}</span>
             <span className="grow" />
-            {ai.subscription && it.body.length > 2 && <button type="button" className="btn btn-ghost btn-sm" title={tr('Copie l’article et ouvre votre assistant : collez avec Ctrl+V', 'Copies the article and opens your assistant')} onClick={aiSummary}>{tr(`Résumer avec ${ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude'}`, 'Summarise with AI')}</button>}
+            {(st?.llm || ai.subscription) && it.body.length > 2 && <button type="button" className="btn btn-ghost btn-sm" disabled={sumBusy} title={st?.llm ? tr('Avec l’IA incluse, sur votre PC', 'Built-in AI') : tr('Copie l’article et ouvre votre assistant : collez avec Ctrl+V', 'Copies the article and opens your assistant')} onClick={() => void aiSummary()}>{sumBusy ? tr('L’IA résume…', 'Summarising…') : st?.llm ? tr('Résumer avec l’IA', 'AI summary') : tr(`Résumer avec ${ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude'}`, 'Summarise with AI')}</button>}
           </div>
-          <ul>{brief.map((s, i) => <li key={i}>{s}</li>)}</ul>
+          {sum !== null ? <div className="vl-aisum">{sum ? <AiText text={sum} /> : <p className="small muted">{tr('Démarrage de l’IA sur votre PC…', 'Starting…')}</p>}</div> : <ul>{brief.map((s, i) => <li key={i}>{s}</li>)}</ul>}
         </div>
       )}
       <div className="vl-body">
@@ -419,7 +430,7 @@ function Meta({ it, source, isNew, fav }: { it: Item; source?: Source; isNew: bo
     <div className="vl-meta small">
       {source && <span className="vl-meta-src"><KindIcon kind={source.kind} size={13} />{source.name}</span>}
       <span className="muted">{dateFr(it.date)}</span>
-      {it.video && <span className="vl-meta-video"><Play size={11} />{it.video.minutes} min</span>}
+      {it.video && <span className="vl-meta-video"><Play size={11} />{it.video.minutes ? `${it.video.minutes} min` : 'Vidéo'}</span>}
       {isNew && <span className="vl-new">{tr('Nouveau', 'New')}</span>}
       {fav && <span className="vl-fav"><Star on size={13} /></span>}
     </div>
@@ -470,6 +481,17 @@ function Recap({ items, srcById, onOpen }: ListProps) {
   const hasOlder = items.some((it) => it.date < p.from);
   const allThemes = useThemes();
   const [ai] = useAi();
+  const st = useAiStatus();
+  const [rec, setRec] = useState<string | null>(null);
+  const [recBusy, setRecBusy] = useState(false);
+  useEffect(() => setRec(null), [kind, offset]);
+  const recPrompt = () => `Rédige en français le récapitulatif de l'actualité RH (${p.label}) pour un responsable RH : les points importants classés par thème, ce qui change pour l'entreprise, et les actions à prévoir. Cite la source de chaque point.\n\n${inPeriod.slice(0, st?.llm ? 40 : 80).map((it) => `- ${it.title} (${srcById(it.sourceId)?.name ?? ''}, ${it.date})${st?.llm ? '' : ` ${it.url}`}${it.summary ? ` : ${it.summary.slice(0, 200)}` : ''}`).join('\n')}`;
+  const writeRecap = async () => {
+    if (!st?.llm) { void openInAssistant(ai, recPrompt()); return; }
+    setRecBusy(true); setRec('');
+    try { setRec(await aiGenerate(AI_SYSTEM, recPrompt(), (t) => setRec(t), 1200)); } catch (e) { setRec(tr(`L’IA incluse n’a pas pu répondre : ${e}`, String(e))); }
+    setRecBusy(false);
+  };
   return (
     <div className="vl-recap">
       <div className="vl-recap-bar">
@@ -483,9 +505,10 @@ function Recap({ items, srcById, onOpen }: ListProps) {
           <button type="button" className="btn btn-icon" aria-label={tr('Période suivante', 'Next')} disabled={offset >= 0} onClick={() => setOffset(offset + 1)}>›</button>
         </div>
         <span className="grow" />
-        {ai.subscription && inPeriod.length > 0 && <button type="button" className="btn btn-ghost btn-sm" title={tr('Copie la liste des articles et ouvre votre assistant : collez avec Ctrl+V', 'Copies the list and opens your assistant')} onClick={() => openInAssistant(ai.provider, `Rédige en français le récapitulatif de l'actualité RH (${p.label}) pour un responsable RH : les points importants classés par thème, ce qui change pour l'entreprise, et les actions à prévoir. Cite la source de chaque point.\n\n${inPeriod.slice(0, 80).map((it) => `- ${it.title} (${srcById(it.sourceId)?.name ?? ''}, ${it.date}) ${it.url}${it.summary ? ` : ${it.summary}` : ''}`).join('\n')}`)}>{tr(`Rédiger avec ${ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude'}`, 'Write with AI')}</button>}
+        {(st?.llm || ai.subscription) && inPeriod.length > 0 && <button type="button" className="btn btn-ghost btn-sm" disabled={recBusy} title={st?.llm ? tr('Avec l’IA incluse, sur votre PC', 'Built-in AI') : tr('Copie la liste des articles et ouvre votre assistant : collez avec Ctrl+V', 'Copies the list and opens your assistant')} onClick={() => void writeRecap()}>{recBusy ? tr('L’IA rédige…', 'Writing…') : st?.llm ? tr('Rédiger avec l’IA', 'Write with AI') : tr(`Rédiger avec ${ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude'}`, 'Write with AI')}</button>}
       </div>
 
+      {rec !== null && <div className="vl-aisum vl-recap-ai">{rec ? <AiText text={rec} /> : <p className="small muted">{tr('Démarrage de l’IA sur votre PC…', 'Starting…')}</p>}{!recBusy && <button type="button" className="linklike small" onClick={() => setRec(null)}>{tr('Fermer', 'Close')}</button>}</div>}
       <div className="vl-recap-sum">
         <div><b>{inPeriod.length}</b><span>{tr('articles et vidéos', 'items')}</span></div>
         <div><b>{nSources}</b><span>{tr('sources', 'sources')}</span></div>
@@ -547,6 +570,49 @@ function History({ items, srcById, onOpen }: ListProps) {
         );
       }) : <div className="empty-box"><p>{tr('Aucun article ne correspond.', 'Nothing matches.')}</p></div>}
     </div>
+  );
+}
+
+
+/* ───────────── L'essentiel du jour / de la semaine ───────────── */
+
+function Essentials({ items, srcById, onOpen, readIds }: { items: Item[]; srcById: (id: string) => Source | undefined; onOpen: (it: Item) => void; readIds: string[] }) {
+  const [span, setSpan] = useState<'jour' | 'semaine'>('jour');
+  const ref = refDate();
+  const dayAgo = (n: number) => new Date(Date.parse(ref) - n * 86400_000).toISOString().slice(0, 10);
+  const picks = useMemo(() => {
+    const kind = (id: string) => srcById(id)?.kind;
+    if (span === 'semaine') return importantItems(items.filter((it) => it.date >= dayAgo(6)), kind, 5);
+    // Le jour : aujourd'hui, ou les 2 derniers jours s'il y a peu de nouveautés
+    let pool = items.filter((it) => it.date >= dayAgo(0));
+    if (pool.length < 6) pool = items.filter((it) => it.date >= dayAgo(1));
+    return importantItems(pool, kind, 3);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, span, ref]);
+  return (
+    <section className="vl-essential">
+      <div className="vl-essential-head">
+        <div><h2>{tr('L’essentiel', 'Key news')}</h2><span className="muted small">{tr('Ce qui compte vraiment pour l’entreprise, repéré par le logiciel', 'What really matters, picked by the app')}</span></div>
+        <span className="grow" />
+        <div className="seg">
+          <button type="button" className={span === 'jour' ? 'active' : ''} onClick={() => setSpan('jour')}>{tr('Du jour', 'Today')}</button>
+          <button type="button" className={span === 'semaine' ? 'active' : ''} onClick={() => setSpan('semaine')}>{tr('De la semaine', 'This week')}</button>
+        </div>
+      </div>
+      {picks.length ? <ol className="vl-essential-list">
+        {picks.map(({ it, reasons }, i) => {
+          const src = srcById(it.sourceId);
+          return <li key={it.id} className={readIds.includes(it.id) ? 'read' : ''}>
+            <span className="vl-essential-n">{i + 1}</span>
+            <button type="button" className="vl-essential-body" onClick={() => onOpen(it)}>
+              <strong>{it.title}</strong>
+              <span className="small muted">{src?.name} · {dateFr(it.date)}</span>
+              <span className="vl-why">{reasons.map((r) => <i key={r}>{r}</i>)}</span>
+            </button>
+          </li>;
+        })}
+      </ol> : <p className="muted small">{tr('Rien de marquant pour l’instant : pas de nouvelle règle ni de sujet repris par plusieurs sources.', 'Nothing major yet.')}</p>}
+    </section>
   );
 }
 
@@ -665,6 +731,7 @@ export function VeilleTool() {
               <input className="filter" value={topicInput} placeholder={tr('Nouveau sujet à suivre…', 'New topic…')} onChange={(e) => setTopicInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} />
             </div>
           )}
+          {tab === 'une' && !q.trim() && theme === 'tous' && <Essentials items={visible} srcById={srcById} onOpen={open} readIds={readIds} />}
           {feed}
         </>
       )}

@@ -7,6 +7,7 @@ HR Ultimate est une application Windows gratuite et open source pensée pour les
 - **33 outils** : bulletins de paie par salarié, CV anonymes, transcription d'entretien, courriers en série, caviardage, signature, calculateurs RH,
   et tous les outils PDF du quotidien (fusionner, diviser, convertir en Word, compresser…) ;
 - **44 modèles RH** prêts à remplir et modifiables (mails, lettres, documents) ;
+- **une IA incluse** facultative, qui tourne sur votre ordinateur ;
 - **un agenda** qui affiche votre agenda Outlook ou Gmail et calcule les échéances RH de vos salariés ;
 - **les Actualités RH** de sources fiables (sites officiels, presse, blogs, YouTube), avec un récap de la semaine et un historique, et une **recherche approfondie** sur vos cas.
 
@@ -29,8 +30,10 @@ C'est le principe de base de l'application :
     déconnecter à tout moment ;
   - les **Actualités RH** et la **Recherche approfondie**, qui lisent de l'information publique (sites officiels,
     presse, blogs, YouTube). Vos fichiers ne sont jamais envoyés ; les articles sont gardés sur votre ordinateur ;
-  - l'**IA**, seulement si vous cliquez sur « Ouvrir dans Claude » ou « Ouvrir dans ChatGPT » : la demande est
-    préparée **sans les noms** et s'ouvre dans votre navigateur, avec votre propre compte. L'IA n'est jamais obligatoire.
+  - le **téléchargement de l'IA incluse**, une seule fois, si vous l'installez dans les Réglages. Ensuite, l'IA et la
+    transcription audio tournent **sur votre ordinateur**, sans internet : rien n'est envoyé ;
+  - « Ouvrir dans Claude » ou « Ouvrir dans ChatGPT », si vous préférez votre propre compte : la demande est préparée
+    **sans les noms** et s'ouvre dans votre navigateur. L'IA n'est jamais obligatoire.
 - Vos salariés suivis dans « Échéances RH », vos rendez-vous et vos modèles modifiés restent enregistrés sur votre ordinateur.
 - L'application est verrouillée par une politique de sécurité stricte : elle ne peut lire que des pages web publiques, et n'envoie jamais vos fichiers.
 - Le code est public : n'importe qui peut vérifier ce qu'il fait.
@@ -63,8 +66,16 @@ qui ne viendrait pas de ce projet.
 
 | Espace | Ce qu'il fait |
 | --- | --- |
-| **Actualités RH** | Les nouveautés de 21 sources fiables (Service-Public, ministère du Travail, CNIL, Urssaf, jurisprudence sociale, presse RH, blogs, chaînes YouTube), à lire dans le logiciel. Récap de la semaine et du mois, historique complet gardé sur votre ordinateur, sujets suivis, favoris. Ajoutez ou supprimez vos propres sources. |
+| **Actualités RH** | « L'essentiel » du jour et de la semaine en tête (les nouvelles règles et les sujets repris par plusieurs sources), puis les nouveautés de 21 sources fiables (Service-Public, ministère du Travail, CNIL, Urssaf, jurisprudence sociale, presse RH, blogs, chaînes YouTube), à lire dans le logiciel. Récap de la semaine et du mois, historique complet gardé sur votre ordinateur, sujets suivis, favoris. Ajoutez ou supprimez vos propres sources. |
 | **Recherche approfondie** | Décrivez un cas dans votre entreprise ou un thème précis : le logiciel prépare les recherches sur Légifrance, Judilibre, Service-Public, les conventions collectives et vos Actualités RH. En option, un dossier rédigé par Claude ou ChatGPT, avec les noms remplacés avant l'envoi. |
+
+## 🤖 IA incluse (facultative)
+
+Dans **Réglages → Intelligence artificielle**, vous pouvez installer une petite IA gratuite qui tourne sur votre
+ordinateur (Qwen 3.5, de 1,3 à 5,7 Go selon votre PC, téléchargée une seule fois), et la transcription audio (Whisper).
+Un test lit la carte graphique, la mémoire et le processeur, puis conseille le modèle adapté ; la vraie vitesse est mesurée après l'installation. Elle rédige les comptes rendus d'entretien, les
+résumés d'articles et le récap de la semaine, sans rien envoyer sur internet.
+Un seul modèle est gardé à la fois : en changer remplace l'ancien.
 
 ## 📝 Modèles RH (44)
 
@@ -83,7 +94,7 @@ d'essai, absences et congés, suivi et entretiens, discipline, départ, attestat
 | Outil | Ce qu'il fait |
 | --- | --- |
 | **Bulletins de paie par salarié** | Découpez le PDF de paie en un fichier par salarié, nommé automatiquement, avec mot de passe si besoin. |
-| **Transcription d'entretien** | Importez la transcription Teams ou Word d'un entretien : le logiciel retire les tics de langage, met les questions en titres et en fait un compte rendu clair, à exporter en Word. Compte rendu rédigé par l'IA en option. |
+| **Transcription d'entretien** | Enregistrez ou importez l'audio d'un entretien (avec l'accord de la personne) : il est transcrit sur votre PC, ou importez la transcription Teams ou Word. Le logiciel retire les tics de langage, met les questions en titres et en fait un compte rendu clair, à exporter en Word. Compte rendu rédigé par l'IA en option. |
 | **Anonymiser des CV** | Masquez nom, photo, âge, adresse et coordonnées de plusieurs CV d’un coup. |
 | **Courriers en série** | Un modèle + un tableau Excel = un document par salarié : attestations, convocations, avenants. |
 | **Comparer deux versions** | Voyez ce qui a changé entre deux versions d’un contrat ou du règlement intérieur. |
@@ -147,7 +158,7 @@ d'essai, absences et congés, suivi et entretiens, discipline, départ, attestat
 - Les PDF déjà protégés par un mot de passe ne peuvent pas être modifiés.
 - Agenda : la connexion Gmail est disponible pour les comptes ajoutés en test, en attendant la validation de Google. La connexion Outlook arrivera dans une prochaine mise à jour.
 - Les modèles et les calculs d'échéances suivent le Code du travail : vérifiez toujours votre convention collective.
-- Transcription : la transcription automatique d'un fichier audio et l'IA incluse sur le PC arrivent dans la prochaine version.
+- IA incluse : sa vitesse dépend de la puissance du PC ; sur un ordinateur modeste, préférez le modèle Léger ou votre compte Claude ou ChatGPT. Les textes de l'IA sont à relire avant de les transmettre.
 - Actualités RH : certains articles (Google Actualités, sites payants) se lisent uniquement sur le site d'origine.
 - Application disponible pour Windows uniquement pour le moment.
 
