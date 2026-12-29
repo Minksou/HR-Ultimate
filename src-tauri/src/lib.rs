@@ -131,6 +131,8 @@ pub fn run() {
             calendar::calendar_open_link,
             web::fetch_public,
             web::open_web,
+            web::assistant_installed,
+            web::open_assistant,
             ai::ai_status,
             ai::ai_hardware,
             ai::ai_tune,

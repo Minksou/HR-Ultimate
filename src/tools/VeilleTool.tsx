@@ -152,7 +152,7 @@ function Reader({ it: start, source, fav, onFav, onClose, page }: { it: Item; so
   useEffect(() => setSum(null), [start]);
   const sumPrompt = () => `Résume en français, en 5 points courts, cet article d'actualité RH pour un responsable RH, puis indique ce qu'il change concrètement pour l'entreprise.\n\nTitre : ${it.title}\nSource : ${it.url}\n\n${it.body.join('\n\n').slice(0, 12000)}`;
   const aiSummary = async () => {
-    if (!st?.llm) { void openInAssistant(ai.provider, sumPrompt()); return; }
+    if (!st?.llm) { void openInAssistant(ai, sumPrompt()); return; }
     setSumBusy(true); setSum('');
     try { setSum(await aiGenerate(AI_SYSTEM, sumPrompt(), (t) => setSum(t), 600)); } catch (e) { setSum(tr(`L’IA incluse n’a pas pu répondre : ${e}`, String(e))); }
     setSumBusy(false);
@@ -487,7 +487,7 @@ function Recap({ items, srcById, onOpen }: ListProps) {
   useEffect(() => setRec(null), [kind, offset]);
   const recPrompt = () => `Rédige en français le récapitulatif de l'actualité RH (${p.label}) pour un responsable RH : les points importants classés par thème, ce qui change pour l'entreprise, et les actions à prévoir. Cite la source de chaque point.\n\n${inPeriod.slice(0, st?.llm ? 40 : 80).map((it) => `- ${it.title} (${srcById(it.sourceId)?.name ?? ''}, ${it.date})${st?.llm ? '' : ` ${it.url}`}${it.summary ? ` : ${it.summary.slice(0, 200)}` : ''}`).join('\n')}`;
   const writeRecap = async () => {
-    if (!st?.llm) { void openInAssistant(ai.provider, recPrompt()); return; }
+    if (!st?.llm) { void openInAssistant(ai, recPrompt()); return; }
     setRecBusy(true); setRec('');
     try { setRec(await aiGenerate(AI_SYSTEM, recPrompt(), (t) => setRec(t), 1200)); } catch (e) { setRec(tr(`L’IA incluse n’a pas pu répondre : ${e}`, String(e))); }
     setRecBusy(false);

@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { isDesktopApp, openWeb } from './files';
 import { useEffect, useState } from 'react';
 import { loadPc, type ModelId } from './speed';
@@ -19,9 +20,9 @@ export const SPEECH_MODELS = [
   { id: 'precise', label: 'Précise', name: 'Whisper large-v3-turbo', size: 0.6, note: 'Très bon en français. Environ la durée de l’enregistrement sur un PC ordinaire, plus vite sur un PC récent.' },
 ];
 
-export interface AiSettings { local: string | null; speech: string; subscription: boolean; provider: 'claude' | 'chatgpt'; apiKey: string }
+export interface AiSettings { local: string | null; speech: string; subscription: boolean; provider: 'claude' | 'chatgpt'; target: 'app' | 'site'; apiKey: string }
 const KEY = 'hr-ia';
-const DEFAULT: AiSettings = { local: null, speech: 'precise', subscription: true, provider: 'claude', apiKey: '' };
+const DEFAULT: AiSettings = { local: null, speech: 'precise', subscription: true, provider: 'claude', target: 'site', apiKey: '' };
 
 export function loadAi(): AiSettings { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return DEFAULT; } }
 export function saveAi(s: AiSettings) { localStorage.setItem(KEY, JSON.stringify(s)); window.dispatchEvent(new Event('ai-settings')); }
@@ -139,9 +140,38 @@ export async function aiTranscribe(file: Blob, lang = 'fr'): Promise<{ t: number
   return (await core()).invoke<{ t: number; text: string }[]>('ai_transcribe', wav, { headers: { lang } });
 }
 
-/** Ouvre Claude ou ChatGPT avec le texte préparé (aussi copié, au cas où il serait trop long pour le lien). */
-export async function openInAssistant(provider: AiSettings['provider'], prompt: string) {
-  try { await navigator.clipboard.writeText(prompt); } catch { /* ignoré */ }
-  const q = encodeURIComponent(prompt.length > 6000 ? 'Je colle ci-dessous un texte préparé par HR Ultimate.' : prompt);
+/** Petit message en bas de l'écran. */
+function toast(text: string) {
+  document.querySelector('.ai-toast')?.remove();
+  const d = document.createElement('div');
+  d.className = 'ai-toast'; d.setAttribute('role', 'status'); d.textContent = text;
+  document.body.append(d);
+  window.setTimeout(() => d.remove(), 9000);
+}
+
+export const assistantInstalled = async (provider: AiSettings['provider']): Promise<boolean> =>
+  isDesktopApp() ? (await core()).invoke<boolean>('assistant_installed', { provider }).catch(() => false) : false;
+
+/**
+ * Ouvre Claude ou ChatGPT (application installée ou site web, selon le réglage) avec le texte préparé.
+ * Le texte est aussi copié : trop long pour un lien, il se colle avec Ctrl+V.
+ */
+export async function openInAssistant({ provider, target }: Pick<AiSettings, 'provider' | 'target'>, prompt: string) {
+  const who = provider === 'claude' ? 'Claude' : 'ChatGPT';
+  const intro = 'Voici un texte préparé par HR Ultimate :\n';
+  let copied = true;
+  try { await navigator.clipboard.writeText(prompt); } catch { copied = false; }
+  const paste = copied ? tr(`Le texte est long : dans ${who}, collez-le avec Ctrl+V, puis envoyez.`, `In ${who}, paste with Ctrl+V, then send.`)
+    : tr('Le texte n’a pas pu être copié : utilisez « Copier la demande ».', 'Copy failed.');
+  let missing = '';
+  if (target === 'app' && isDesktopApp()) {
+    const long = encodeURIComponent(prompt).length > 1900;
+    const ok = await (await core()).invoke<boolean>('open_assistant', { provider, text: long ? intro : prompt }).catch(() => false);
+    if (ok) { if (long) toast(paste); return; }
+    missing = tr(`Application ${who} non trouvée sur ce PC : le site web s’ouvre à la place. `, `${who} app not found: opening the website. `);
+  }
+  const long = prompt.length > 6000;
+  const q = encodeURIComponent(long ? intro : prompt);
   await openWeb(provider === 'claude' ? `https://claude.ai/new?q=${q}` : `https://chatgpt.com/?q=${q}`);
+  if (missing || long) toast(missing + (long ? paste : ''));
 }

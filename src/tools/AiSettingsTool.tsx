@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fits, fmtSec, go as mem, loadPc, testPc, type PcResult } from '../lib/speed';
 import { getLang, setLang, tr as _tr } from '../lib/i18n';
-import { aiCancel, aiInstall, aiRetune, onAiProgress, reportSeconds, type Tuning, aiRemove, clearInstallError, LOCAL_MODELS, recommended, SPEECH_MODELS, useAi, useAiStatus, useInstall } from '../lib/ai';
+import { assistantInstalled, aiCancel, aiInstall, aiRetune, onAiProgress, reportSeconds, type Tuning, aiRemove, clearInstallError, LOCAL_MODELS, recommended, SPEECH_MODELS, useAi, useAiStatus, useInstall } from '../lib/ai';
 import { isDesktopApp } from '../lib/files';
 
 const tr = _tr;
@@ -62,6 +62,8 @@ function InstallCard({ role, title, intro, models, installed, reco, tuning }: { 
 /** Onglet IA des Réglages : IA incluse (sur le PC), transcription, compte Claude/ChatGPT. */
 function AiTab() {
   const [ai, setAi] = useAi();
+  const [hasApp, setHasApp] = useState<boolean | null>(null);
+  useEffect(() => { setHasApp(null); void assistantInstalled(ai.provider).then(setHasApp); }, [ai.provider]);
   const st = useAiStatus();
   const desktop = isDesktopApp();
   useEffect(() => {
@@ -85,12 +87,19 @@ function AiTab() {
       </div>}
       <div className="rs-card st-card">
         <div className="rs-card-head"><strong>{tr('Votre compte Claude ou ChatGPT', 'Your Claude or ChatGPT account')}</strong><span className="rs-paid">{tr('Facultatif', 'Optional')}</span></div>
-        <p className="small">{tr('Pour les cas difficiles, ou si votre PC est trop juste. Gratuit ou avec abonnement, sans clé ni crédit à acheter. Le bouton prépare la demande sans les noms, ouvre Claude ou ChatGPT dans votre navigateur, et vous recollez la réponse : le logiciel remet les vrais noms.', 'Use your own account.')}</p>
+        <p className="small">{tr('Pour les cas difficiles, ou si votre PC est trop juste. Gratuit ou avec abonnement, sans clé ni crédit à acheter. Le bouton prépare la demande sans les noms, ouvre Claude ou ChatGPT (application ou site web), et vous recollez la réponse : le logiciel remet les vrais noms.', 'Use your own account.')}</p>
         <label className="rs-keep small"><input type="checkbox" checked={ai.subscription} onChange={(e) => setAi({ ...ai, subscription: e.target.checked })} /> {tr('Afficher le bouton « Ouvrir dans… »', 'Show the button')}</label>
         <div className="seg st-provider">
           <button type="button" className={ai.provider === 'claude' ? 'active' : ''} onClick={() => setAi({ ...ai, provider: 'claude' })}>Claude</button>
           <button type="button" className={ai.provider === 'chatgpt' ? 'active' : ''} onClick={() => setAi({ ...ai, provider: 'chatgpt' })}>ChatGPT</button>
         </div>
+        {desktop && <>
+          <div className="seg st-provider">
+            <button type="button" className={ai.target === 'app' ? 'active' : ''} onClick={() => setAi({ ...ai, target: 'app' })}>{tr('Application', 'App')}</button>
+            <button type="button" className={ai.target === 'site' ? 'active' : ''} onClick={() => setAi({ ...ai, target: 'site' })}>{tr('Site web', 'Website')}</button>
+          </div>
+          {ai.target === 'app' && hasApp !== null && <p className="small muted">{hasApp ? tr(`Application ${ai.provider === 'claude' ? 'Claude' : 'ChatGPT'} trouvée sur ce PC.`, 'App found.') : tr(`Application ${ai.provider === 'claude' ? 'Claude' : 'ChatGPT'} non trouvée sur ce PC : le site web s’ouvrira à la place.`, 'App not found: the website will open.')}</p>}
+        </>}
       </div>
     </div>
   );
