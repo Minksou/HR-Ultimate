@@ -22,7 +22,8 @@ import { isDesktopApp, openWeb } from './lib/files';
 if (isDesktopApp()) {
   document.addEventListener('click', (e) => {
     const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-    if (!a || !/^https?:/i.test(a.href) || e.defaultPrevented) return;
+    // Seulement les vrais sites : les pages du logiciel (#/…) restent dans la fenêtre
+    if (!a || e.defaultPrevented || !/^https?:/i.test(a.href) || a.origin === window.location.origin || a.getAttribute('href')?.startsWith('#')) return;
     e.preventDefault();
     void openWeb(a.href);
   });
