@@ -10,7 +10,7 @@ export const AI_SYSTEM = 'Tu es un assistant pour les ressources humaines en Fra
  * - IA incluse (sur le PC) si elle est installée : le texte s'écrit en direct ;
  * - « Ouvrir dans Claude / ChatGPT » : la demande, sans les noms, est copiée et l'application ou le site s'ouvre ; on recolle la réponse.
  */
-export function AiAction({ prompt, onPasted, system = AI_SYSTEM, label }: { prompt: () => string; onPasted: (text: string) => void; system?: string; label?: string }) {
+export function AiAction({ prompt, onPasted, system = AI_SYSTEM, label, accountOnly = false }: { prompt: () => string; onPasted: (text: string) => void; system?: string; label?: string; /** Sans l'IA incluse (questions de droit : trop de risques d'erreur) */ accountOnly?: boolean }) {
   const [ai, setAi] = useAi();
   const st = useAiStatus();
   const [pasting, setPasting] = useState(false);
@@ -19,7 +19,7 @@ export function AiAction({ prompt, onPasted, system = AI_SYSTEM, label }: { prom
   const [live, setLive] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const who = ai.provider === 'chatgpt' ? 'ChatGPT' : 'Claude';
-  const local = LOCAL_MODELS.find((m) => m.id === st?.llm);
+  const local = accountOnly ? undefined : LOCAL_MODELS.find((m) => m.id === st?.llm);
   const copy = async () => { setPasting(true); try { await navigator.clipboard.writeText(prompt()); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* presse-papiers indisponible */ } };
   const run = async () => {
     setErr(null); setLive('');
@@ -29,12 +29,12 @@ export function AiAction({ prompt, onPasted, system = AI_SYSTEM, label }: { prom
       if (out.trim()) onPasted(out.trim());
     } catch (e) { setLive(null); setErr(String(e)); }
   };
-  if (!local && !ai.subscription) return <p className="small muted ai-action-note">{tr('L’IA est désactivée.', 'AI is off.')} <a href="#/reglages/ia">{tr('L’activer dans les Réglages', 'Turn it on in Settings')}</a></p>;
+  if (!local && !ai.subscription) return <p className="small muted ai-action-note">{accountOnly ? tr('Le bouton Claude / ChatGPT est désactivé.', 'The Claude / ChatGPT button is off.') : tr('L’IA est désactivée.', 'AI is off.')} <a href="#/reglages/ia">{tr('L’activer dans les Réglages', 'Turn it on in Settings')}</a></p>;
   return (
     <div className="ai-action">
       <div className="ai-action-row">
         {local && <button type="button" className="btn btn-primary btn-sm" disabled={live !== null} onClick={run}>{live !== null ? tr('L’IA écrit…', 'Writing…') : label ?? tr('Rédiger avec l’IA incluse', 'Write with the built-in AI')}</button>}
-        {!local && isDesktopApp() && <a className="btn btn-ghost btn-sm" href="#/reglages/ia">{tr('Installer l’IA incluse (gratuit)', 'Install the built-in AI')}</a>}
+        {!local && !accountOnly && isDesktopApp() && <a className="btn btn-ghost btn-sm" href="#/reglages/ia">{tr('Installer l’IA incluse (gratuit)', 'Install the built-in AI')}</a>}
         {ai.subscription && <>
           <button type="button" className={`btn btn-sm ${local ? 'btn-ghost' : 'btn-primary'}`} onClick={() => { void openInAssistant(ai, prompt()); setPasting(true); }}>{tr(`Ouvrir dans ${who}`, `Open in ${who}`)}</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>{copied ? tr('Demande copiée', 'Copied') : tr('Copier la demande', 'Copy the request')}</button>

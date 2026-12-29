@@ -78,7 +78,7 @@ function AiTab() {
       <SpeedCard />
       {desktop ? <>
         <InstallCard role="llm" title={tr('IA incluse, sur votre PC', 'Built-in AI')} installed={st?.llm ?? null} tuning={st?.tuning && st.tuning.write > 0 ? st.tuning : null} reco={recommended()} models={LOCAL_MODELS}
-          intro={tr('Une petite IA gratuite, téléchargée une seule fois, qui tourne sur votre ordinateur : pas de compte, pas d’internet, rien ne quitte le PC. Elle rédige les comptes rendus, les résumés et les dossiers.', 'A free AI that runs on your PC.')} />
+          intro={tr('Une petite IA gratuite, téléchargée une seule fois, qui tourne sur votre ordinateur : pas de compte, pas d’internet, rien ne quitte le PC. Elle rédige les comptes rendus d’entretien, les résumés d’articles et les récapitulatifs.', 'A free AI that runs on your PC.')} />
         <InstallCard role="speech" title={tr('Transcription audio', 'Speech to text')} installed={st?.speech ?? null} reco="precise" models={SPEECH_MODELS}
           intro={tr('Le moteur qui transforme vos enregistrements d’entretien en texte, sur votre PC. Aucun enregistrement n’est envoyé sur internet.', 'Transcribes recordings on your PC.')} />
       </> : <div className="rs-card st-card">
@@ -87,7 +87,7 @@ function AiTab() {
       </div>}
       <div className="rs-card st-card">
         <div className="rs-card-head"><strong>{tr('Votre compte Claude ou ChatGPT', 'Your Claude or ChatGPT account')}</strong><span className="rs-paid">{tr('Facultatif', 'Optional')}</span></div>
-        <p className="small">{tr('Pour les cas difficiles, ou si votre PC est trop juste. Gratuit ou avec abonnement, sans clé ni crédit à acheter. Le bouton prépare la demande sans les noms, ouvre Claude ou ChatGPT (application ou site web), et vous recollez la réponse : le logiciel remet les vrais noms.', 'Use your own account.')}</p>
+        <p className="small">{tr('Pour la Recherche approfondie, les cas difficiles, ou si votre PC est trop juste. Gratuit ou avec abonnement, sans clé ni crédit à acheter. Le bouton prépare la demande sans les noms, ouvre Claude ou ChatGPT (application ou site web), et vous recollez la réponse : le logiciel remet les vrais noms.', 'Use your own account.')}</p>
         <label className="rs-keep small"><input type="checkbox" checked={ai.subscription} onChange={(e) => setAi({ ...ai, subscription: e.target.checked })} /> {tr('Afficher le bouton « Ouvrir dans… »', 'Show the button')}</label>
         <div className="seg st-provider">
           <button type="button" className={ai.provider === 'claude' ? 'active' : ''} onClick={() => setAi({ ...ai, provider: 'claude' })}>Claude</button>

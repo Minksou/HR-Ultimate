@@ -257,9 +257,9 @@ export function ResearchTool() {
 
               <div className="rs-ai">
                 <div className="rs-ai-head">
-                  <div><strong>{tr('Dossier rédigé par l’IA', 'AI-written file')}</strong> <span className="rs-paid">{tr('IA incluse ou votre compte Claude / ChatGPT', 'Built-in AI or your account')}</span><p className="muted small">{tr('Une réponse structurée, adaptée à votre entreprise, avec chaque source citée. Pour un cas juridique difficile, votre abonnement Claude donnera le meilleur résultat.', 'Structured answer.')}</p></div>
+                  <div><strong>{tr('Dossier rédigé par Claude ou ChatGPT', 'AI-written file')}</strong> <span className="rs-paid">{tr('Avec votre compte', 'With your account')}</span><p className="muted small">{tr('Une réponse structurée, adaptée à votre entreprise, avec chaque source citée. L’IA incluse n’est pas proposée ici : elle peut se tromper sur le droit.', 'Structured answer.')}</p></div>
                 </div>
-                <AiAction onPasted={setAi} prompt={() => `Cas RH à analyser (droit du travail français). Donne les règles applicables, la jurisprudence utile, les options et une recommandation, en citant chaque source.\n\n${anon.out}`} />
+                <AiAction accountOnly onPasted={setAi} prompt={() => `Cas RH à analyser (droit du travail français). Donne les règles applicables, la jurisprudence utile, les options et une recommandation, en citant chaque source.\n\n${anon.out}`} />
                 <div>
                 </div>
                 {ai && <article className="rs-report">
