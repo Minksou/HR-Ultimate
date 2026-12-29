@@ -22,6 +22,7 @@ fn is_public_http(url: &str) -> bool {
     let host = host.split(':').next().unwrap_or(host);
     !(host.is_empty()
         || host == "localhost"
+        || host.ends_with(".localhost")
         || host.ends_with(".local")
         || host.starts_with("127.")
         || host.starts_with("10.")
@@ -146,6 +147,12 @@ pub fn open_assistant(provider: String, text: String) -> Result<bool, String> {
 #[cfg(test)]
 mod assistant_tests {
     use super::*;
+
+    #[test]
+    fn app_pages_never_open_in_the_browser() {
+        assert!(!is_public_http("http://tauri.localhost/#/c/rh"));
+        assert!(is_public_http("https://www.service-public.gouv.fr/x"));
+    }
 
     #[test]
     fn links_are_encoded() {
